@@ -67,7 +67,7 @@ rows, search), the screen walk at text size 2.0 on the device (R3-A's goldens co
 `perf_test` / `perf_screens_test` use `flutter drive`, which would uninstall the app it ran, so they never run
 while your app is installed.
 
-Final screenshots: `splitify-artifacts\screenshots\final-0.3.0-*.png`, 51 device captures of 30 screens in light
+Final screenshots: `splitify-artifacts\screenshots\final-0.3.0-*.png`, 57 device captures of 36 screens in light
 and dark from tonight's w2x and d034 A–D runs (0.3.0 code, CPU renderer, text 1.0), listed at the top of
 `screenshots\INDEX.md`. No new text-size 2.0 captures (see above).
 
