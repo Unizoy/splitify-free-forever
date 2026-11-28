@@ -216,12 +216,20 @@ void main() {
       expect(find.textContaining('covered'), findsOneWidget);
       await _tap(t, find.byKey(const Key('paid-split-done')));
       await _pumpFor(t, const Duration(milliseconds: 600));
+      // Wait for each sheet instead of a fixed time: frames are slow on the CPU renderer (S-481).
+      Future<void> tapWhenShown(String key) async {
+        await pumpUntil(t, () => find.byKey(Key(key)).evaluate().isNotEmpty, reason: key);
+        await _tap(t, find.byKey(Key(key)));
+      }
+
       await _tap(t, find.byKey(const Key('expense-receipt-chip'))); // → the receipt sheet
-      await _pumpFor(t, const Duration(milliseconds: 1000));
-      await _tap(t, find.byKey(const Key('receipt-add')));
-      await _pumpFor(t, const Duration(milliseconds: 1500)); // the sheet slides up
-      await _tap(t, find.byKey(const Key('photo-gallery')));
-      await _pumpFor(t, const Duration(seconds: 1));
+      await tapWhenShown('receipt-add');
+      await tapWhenShown('photo-gallery'); // the source sheet slides up
+      await pumpUntil(
+        t,
+        () => find.byKey(const Key('receipt-photo')).evaluate().isNotEmpty,
+        reason: 'receipt photo',
+      );
       expect(find.byKey(const Key('receipt-photo')), findsOneWidget);
       await _tap(t, find.byKey(const Key('receipt-done')));
       await _pumpFor(t, const Duration(milliseconds: 600));
