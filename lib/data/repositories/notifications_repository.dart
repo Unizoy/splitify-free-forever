@@ -26,6 +26,10 @@ class NotificationsRepository {
 
   /// Rows kept on the phone (newest by seq).
   static const keep = 300;
+
+  /// How far back each refresh re-reads rows by time (S-464): longer than any transaction that writes bell
+  /// rows (sync batches stop at the 8 s statement timeout; crons take seconds).
+  static const lateCommitWindow = Duration(minutes: 15);
   static const _me = 'me';
 
   Future<void>? _running;
@@ -175,6 +179,12 @@ class NotificationsRepository {
       await _store(await remote.notifications(limit: firstPage, newest: true));
       return;
     }
+    // R4 (S-464): a row's seq is taken when its transaction writes it, not when it commits, so a row can
+    // become visible after a higher seq was read: re-read what was created or read lately, by time.
+    final since = await _lastServerTime();
+    if (since != null) {
+      await _store(await remote.changedSince(since.subtract(lateCommitWindow), limit: page));
+    }
     for (var i = 0; i < maxPages; i++) {
       final rows = await remote.notifications(afterSeq: cursor, limit: page);
       if (rows.isEmpty) return;
@@ -182,6 +192,20 @@ class NotificationsRepository {
       cursor = rows.map((r) => (r['seq']! as num).toInt()).reduce((a, b) => a > b ? a : b);
       if (rows.length < page) return;
     }
+  }
+
+  /// The newest server time stored on this phone (created or read on the server; read marks still to be
+  /// sent carry the phone's time and are left out).
+  Future<DateTime?> _lastServerTime() async {
+    final rows = await (db.select(db.notifications)..where((n) => n.readPending.equals(0))).get();
+    DateTime? latest;
+    for (final n in rows) {
+      for (final t in [n.createdAt, n.readAt]) {
+        final d = t == null ? null : DateTime.tryParse(t)?.toUtc();
+        if (d != null && (latest == null || d.isAfter(latest))) latest = d;
+      }
+    }
+    return latest;
   }
 
   /// Upserts server rows; a read mark made on this phone and not sent yet survives an older server copy.

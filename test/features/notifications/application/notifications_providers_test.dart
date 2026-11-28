@@ -96,6 +96,12 @@ class RecordingRemote implements NotificationsRemote {
   }
 
   @override
+  Future<List<Map<String, Object?>>> changedSince(DateTime since, {int limit = 200}) async {
+    if (fetchError case final e?) throw e;
+    return const [];
+  }
+
+  @override
   Future<Map<String, Object?>?> settings() async => null;
 
   @override
