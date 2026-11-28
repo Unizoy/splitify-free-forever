@@ -78,8 +78,12 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   AuthUser? get currentUser => _user(auth.currentUser);
 
+  /// A sign-out event always reads as signed out: when a token refresh re-saved the session during the
+  /// sign-out, the event still carries that session (S-483).
   @override
-  Stream<AuthUser?> authStateChanges() => auth.onAuthStateChange.map((s) => _user(s.session?.user));
+  Stream<AuthUser?> authStateChanges() => auth.onAuthStateChange.map(
+    (s) => s.event == sb.AuthChangeEvent.signedOut ? null : _user(s.session?.user),
+  );
 
   @override
   Future<void> signInWithGoogle() => _guard(() async {
@@ -113,7 +117,7 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() => _guard(() async {
-    await auth.signOut(scope: sb.SignOutScope.local);
+    await _signOutHere();
     try {
       await google?.signOut();
     } on Object catch (e) {
@@ -126,8 +130,20 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<void> deleteAccount() => _guard(() async {
     final r = await functions.invoke('delete-account', method: sb.HttpMethod.post);
     if (r.status != 200) throw const AuthFailure(AuthFailureCode.unknown);
-    await auth.signOut(scope: sb.SignOutScope.local);
+    await _signOutHere();
   });
+
+  /// Signs out on this phone. A token refresh already on its way (app start, resume) can save its new session
+  /// after the sign-out removed the old one, which left the person signed in (device run, round 5, S-483): sign
+  /// out again while a session is left, a few times at most.
+  Future<void> _signOutHere() async {
+    for (var i = 0; i < 2; i++) {
+      await auth.signOut(scope: sb.SignOutScope.local);
+      if (auth.currentSession == null) return;
+      _log.info('a refreshed session came back after sign-out: signing out again');
+    }
+    await auth.signOut(scope: sb.SignOutScope.local);
+  }
 
   Future<void> _guard(Future<void> Function() body) async {
     try {

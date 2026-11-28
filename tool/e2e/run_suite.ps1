@@ -48,7 +48,8 @@ try {
     $t0 = Get-Date
     cmd /c "flutter test $path -d emulator-5554 --no-uninstall --dart-define-from-file=secrets/env.dev.json --dart-define=PIN_HOST_IP=$ip > `"$log`" 2>&1"
     $code = $LASTEXITCODE
-    if ($code -ne 0 -and (Select-String -Path $log -Pattern 'Failed to start Dart Development Service|did not complete|loading' -Quiet)) {
+    if ($code -ne 0 -and (Select-String -Path $log -Pattern 'Failed to start Dart Development Service|did not complete|loading .*\[E\]' -Quiet)) {
+      # Only a file that failed while loading (`loading <file> [E]`): every log starts with a `loading` line.
       Write-Host "$name : tool/loading failure, one re-run (LEARNINGS phase 01/07)"
       cmd /c "flutter test $path -d emulator-5554 --no-uninstall --dart-define-from-file=secrets/env.dev.json --dart-define=PIN_HOST_IP=$ip > `"$log`" 2>&1"
       $code = $LASTEXITCODE

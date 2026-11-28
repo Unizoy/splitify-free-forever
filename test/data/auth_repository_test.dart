@@ -145,6 +145,31 @@ void main() {
     verify(() => auth.signOut(scope: sb.SignOutScope.local)).called(2);
   });
 
+  test('sign out again when a token refresh saved a new session in between (R5, S-483)', () async {
+    // App start / resume refreshes an expired token; its new session landed after signOut removed the old one
+    // and the person stayed signed in (device run, round 5).
+    final left = [_session, null];
+    when(() => auth.currentSession).thenAnswer((_) => left.removeAt(0));
+    await repo.signOut();
+    verify(() => auth.signOut(scope: sb.SignOutScope.local)).called(2);
+
+    // A session that keeps coming back does not loop for ever.
+    when(() => auth.currentSession).thenReturn(_session);
+    await repo.signOut();
+    verify(() => auth.signOut(scope: sb.SignOutScope.local)).called(3);
+  });
+
+  test('a signedOut event never reads as signed in (R5, S-483)', () async {
+    when(() => auth.onAuthStateChange).thenAnswer(
+      (_) => Stream.fromIterable([
+        sb.AuthState(sb.AuthChangeEvent.tokenRefreshed, _session),
+        // The refresh above re-saved the session, so the sign-out event still carries it.
+        sb.AuthState(sb.AuthChangeEvent.signedOut, _session),
+      ]),
+    );
+    expect(await repo.authStateChanges().toList(), [isA<AuthUser>(), isNull]);
+  });
+
   test('email code: send and verify', () async {
     when(
       () => auth.signInWithOtp(

@@ -17,8 +17,14 @@ void main() {
     FlutterError.onError = testOnError;
     // Side-by-side device runs keep the app's data (--no-uninstall): an earlier test's session would open the
     // shell instead of the welcome, so start signed out (this phone only).
+    // The saved token is often expired by then: the refresh it starts can save a new session after the sign-out
+    // (S-483), so sign out until none is left.
     final auth = Supabase.instance.client.auth;
-    if (auth.currentSession != null) await auth.signOut(scope: SignOutScope.local);
+    for (var i = 0; i < 5 && auth.currentSession != null; i++) {
+      await auth.signOut(scope: SignOutScope.local);
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    expect(auth.currentSession, isNull);
     await tester.pumpWidget(app);
     // The welcome screen animates forever, so never wait for it to settle. Wait for it instead of a fixed
     // second: a debug build on the CPU renderer (headless emulator, S-481) needs a few seconds for the first frames.

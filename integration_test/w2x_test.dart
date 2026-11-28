@@ -60,6 +60,21 @@ Future<void> _waitFor(WidgetTester t, Finder f, {String reason = '', int seconds
       reason: reason.isEmpty ? '$f' : reason,
     );
 
+/// The Groups home is a lazy grid (S-454): wait until the card is built (also when the finder counts it as off
+/// screen), then bring it into view.
+Future<void> _waitForCard(
+  WidgetTester t,
+  String id, {
+  required String reason,
+  int seconds = 30,
+}) async {
+  final built = find.byKey(Key('group-card-$id'), skipOffstage: false);
+  await _waitFor(t, built, reason: reason, seconds: seconds);
+  debugPrint('W2X-CARD $reason onstage=${find.byKey(Key('group-card-$id')).evaluate().length}');
+  await t.ensureVisible(built);
+  await _pumpFor(t, const Duration(milliseconds: 400));
+}
+
 Finder _field(String key) =>
     find.descendant(of: find.byKey(Key(key)), matching: find.byType(TextField));
 
@@ -170,7 +185,7 @@ void main() {
         ),
       ),
     );
-    await _waitFor(t, find.byKey(Key('group-card-$tripId')), reason: 'home', seconds: 90);
+    await _waitForCard(t, tripId, reason: 'home', seconds: 90);
     debugPrint('UI-READY');
     await _pumpFor(t, const Duration(seconds: 4));
 
@@ -269,8 +284,8 @@ void main() {
 
     // The Groups grid never shows it; Rahul's page shows the trip and the three of us.
     router.go(Routes.groups);
-    await _waitFor(t, find.byKey(Key('group-card-$tripId')), reason: 'home again');
-    expect(find.byKey(Key('group-card-$adhocId')), findsNothing);
+    await _waitForCard(t, tripId, reason: 'home again');
+    expect(find.byKey(Key('group-card-$adhocId'), skipOffstage: false), findsNothing);
     router.go('/friends/m:$rahulId');
     await _waitFor(t, find.byKey(ValueKey('friend-group-$adhocId')), reason: 'Rahul page');
     expect(find.byKey(ValueKey('friend-group-$tripId')), findsOneWidget);
