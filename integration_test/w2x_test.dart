@@ -60,18 +60,29 @@ Future<void> _waitFor(WidgetTester t, Finder f, {String reason = '', int seconds
       reason: reason.isEmpty ? '$f' : reason,
     );
 
-/// The Groups home is a lazy grid (S-454): wait until the card is built (also when the finder counts it as off
-/// screen), then bring it into view.
+/// The Groups home is a lazy grid (S-454) with unsettled groups first (S-076): a new, settled group sits below
+/// the e2e account's open groups and is built only once scrolled near. Wait for the grid, then scroll to it.
 Future<void> _waitForCard(
   WidgetTester t,
   String id, {
   required String reason,
   int seconds = 30,
 }) async {
-  final built = find.byKey(Key('group-card-$id'), skipOffstage: false);
-  await _waitFor(t, built, reason: reason, seconds: seconds);
-  debugPrint('W2X-CARD $reason onstage=${find.byKey(Key('group-card-$id')).evaluate().length}');
-  await t.ensureVisible(built);
+  final anyCard = find.byWidgetPredicate(
+    (w) =>
+        w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('group-card-'),
+  );
+  await _waitFor(t, anyCard, reason: '$reason (grid)', seconds: seconds);
+  final card = find.byKey(Key('group-card-$id'));
+  if (card.evaluate().isEmpty) {
+    await t.scrollUntilVisible(
+      card,
+      400,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 80,
+    );
+  }
+  await t.ensureVisible(card);
   await _pumpFor(t, const Duration(milliseconds: 400));
 }
 
