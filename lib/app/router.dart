@@ -122,6 +122,9 @@ String? linkRedirect(Uri uri) {
     final code = _code(uri)?['code'];
     return code == null ? FriendRoutes.addByCode : FriendRoutes.addCode(code);
   }
+  // A hand-made link whose path or query escapes don't decode (`/groups/%BA`) would throw in the router or
+  // in the page that reads it: Groups instead (R4, S-474).
+  if (!_decodes(uri)) return Routes.groups;
   // Any other app link `splitify://<page>/<rest>` opens `/<page>/<rest>` (`group` = `groups`); a page that
   // does not exist shows [NotFoundScreen] (final QA, S-250). `splitify://dev/…` stays for the debug sign-in.
   if (uri.scheme == 'splitify' && uri.host.isNotEmpty && uri.host != 'dev') {
@@ -151,6 +154,21 @@ Map<String, String> _query(Uri uri) {
     // ignore: avoid_catching_errors, Uri decoding reports a bad escape as an ArgumentError.
   } on ArgumentError {
     return const {};
+  }
+}
+
+/// True when every path segment and query parameter of [uri] decodes.
+bool _decodes(Uri uri) {
+  try {
+    // Both getters decode (and cache) everything; reading them is the check.
+    final segments = uri.pathSegments;
+    final query = uri.queryParametersAll;
+    return segments.length + query.length >= 0;
+  } on FormatException {
+    return false;
+    // ignore: avoid_catching_errors, Uri decoding reports a bad escape as an ArgumentError.
+  } on ArgumentError {
+    return false;
   }
 }
 
@@ -362,3 +380,44 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
   return router;
 });
+
+/// What the app hands to `MaterialApp.router`: [routerProvider] behind [SafeRouteParser].
+final routerConfigProvider = Provider<RouterConfig<Object>>(
+  (ref) => safeRouterConfig(ref.watch(routerProvider)),
+);
+
+/// [router] with every location checked before go_router matches it (R4, S-474): go_router decodes path
+/// parameters while matching, before any redirect runs, so an app link like `splitify://x/groups/%BA`
+/// threw a FormatException out of the Router and left a broken screen. Such a location opens Groups (or
+/// the welcome page when signed out) instead.
+RouterConfig<RouteMatchList> safeRouterConfig(GoRouter router) => RouterConfig<RouteMatchList>(
+  routeInformationProvider: router.routeInformationProvider,
+  routeInformationParser: SafeRouteParser(router.routeInformationParser),
+  routerDelegate: router.routerDelegate,
+  backButtonDispatcher: router.backButtonDispatcher,
+);
+
+/// A route parser that replaces a location whose escapes don't decode with [Routes.groups].
+class SafeRouteParser<T> extends RouteInformationParser<T> {
+  SafeRouteParser(this.inner);
+
+  final RouteInformationParser<T> inner;
+
+  @override
+  Future<T> parseRouteInformationWithDependencies(
+    RouteInformation routeInformation,
+    BuildContext context,
+  ) => inner.parseRouteInformationWithDependencies(
+    _decodes(routeInformation.uri)
+        ? routeInformation
+        : RouteInformation(
+            uri: Uri(path: Routes.groups),
+            state: routeInformation.state,
+          ),
+    context,
+  );
+
+  @override
+  RouteInformation? restoreRouteInformation(T configuration) =>
+      inner.restoreRouteInformation(configuration);
+}

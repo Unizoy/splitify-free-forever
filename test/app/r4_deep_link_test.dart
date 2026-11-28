@@ -186,6 +186,10 @@ void main() {
       '/join?code=${'A' * 20000}',
       '/join?code=%25ZZ',
       '/no/such/page',
+      '/groups/%BA',
+      '/friends/%E0%A4',
+      '/expense/new?group=%BA',
+      '/join/%FF?code=%E0%A4',
       linkRedirect(Uri.parse('splitify://friend?code=%2525ZZ'))!,
       linkRedirect(Uri.parse('splitify://groups/%2525ZZ'))!,
     ];

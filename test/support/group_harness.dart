@@ -120,7 +120,8 @@ Future<GroupHarness> pumpGroups(
           textScaler: TextScaler.linear(textScale),
         ),
         child: MaterialApp.router(
-          routerConfig: router,
+          // The app's own wrapper (R4): odd locations are checked before go_router matches them.
+          routerConfig: safeRouterConfig(router),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.light(),

@@ -42,7 +42,7 @@ class _AppState extends ConsumerState<App> {
     if (_widgetSync) ref.watch(homeWidgetSyncProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      routerConfig: ref.watch(routerProvider),
+      routerConfig: ref.watch(routerConfigProvider),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,

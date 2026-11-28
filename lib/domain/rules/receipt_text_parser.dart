@@ -315,13 +315,15 @@ final _numericToken = RegExp(
 );
 
 /// The text without dates, times, percentages, GSTINs and long digit runs (phones, ids), which must
-/// never be read as amounts.
+/// never be read as amounts. The percentage pattern starts only at the first digit of a number
+/// (`(?<!\d)`): the same matches, but a long digit run no longer makes it try every digit as a start
+/// (100,000 digits took two minutes; R4, S-476).
 String _stripNoise(String text) => text
     .replaceAll(RegExp(r'\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]\b'), ' ')
     .replaceAll(_numericDate, ' ')
     .replaceAll(_wordDate, ' ')
     .replaceAll(RegExp(r'\b\d{1,2}:\d{2}(:\d{2})?\s*(am|pm|hrs)?\b', caseSensitive: false), ' ')
-    .replaceAll(RegExp(r'[@(]?\s*\d+(\.\d+)?\s*%\s*\)?'), ' ')
+    .replaceAll(RegExp(r'[@(]?\s*(?<!\d)\d+(\.\d+)?\s*%\s*\)?'), ' ')
     .replaceAll(RegExp(r'(?<![\d,.])\d{9,}(?![\d,.])'), ' ')
     .replaceAll(RegExp(r'\+91[\s\-]?\d{5}[\s\-]?\d{5}'), ' ');
 
