@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:splitify/core/config/env.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -69,4 +70,30 @@ class HarnessUser {
     await client.auth.signOut(scope: SignOutScope.local);
     await client.dispose();
   }
+}
+
+/// Waits for the Groups home grid, then scrolls its lazy grid (S-454) until the card of [groupId] is built and
+/// on screen. Unsettled groups come first (S-076), so a new, settled test group can sit below the e2e account's
+/// open groups and is only built once scrolled near (round 5 device runs).
+Future<void> showGroupCard(
+  WidgetTester tester,
+  String groupId, {
+  Duration timeout = const Duration(seconds: 90),
+}) async {
+  final anyCard = find.byWidgetPredicate(
+    (w) =>
+        w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('group-card-'),
+  );
+  await pumpUntil(tester, () => anyCard.evaluate().isNotEmpty, timeout: timeout, reason: 'home');
+  final card = find.byKey(Key('group-card-$groupId'));
+  if (card.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      card,
+      400,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 80,
+    );
+  }
+  await tester.ensureVisible(card);
+  await tester.pump(const Duration(milliseconds: 300));
 }

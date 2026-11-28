@@ -250,12 +250,7 @@ void main() {
         ),
       ),
     );
-    await pumpUntil(
-      t,
-      () => find.byKey(Key('group-card-$trip')).evaluate().isNotEmpty,
-      timeout: const Duration(seconds: 90),
-      reason: 'home',
-    );
+    await showGroupCard(t, trip);
 
     // ------------------------------------------------------------------ 1. two people (A1)
     router.push(ExpenseRoutes.add(duo));

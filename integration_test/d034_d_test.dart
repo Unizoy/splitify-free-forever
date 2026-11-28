@@ -220,12 +220,7 @@ void main() {
         ),
       ),
     );
-    await pumpUntil(
-      t,
-      () => find.byKey(Key('group-card-$gid')).evaluate().isNotEmpty,
-      timeout: const Duration(seconds: 90),
-      reason: 'home',
-    );
+    await showGroupCard(t, gid);
 
     // ---- Offline from here on (real airplane mode).
     await _net(t, on: false);

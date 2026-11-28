@@ -129,12 +129,7 @@ void main() {
         ),
       ),
     );
-    await pumpUntil(
-      t,
-      () => find.byKey(Key('group-card-$gid')).evaluate().isNotEmpty,
-      timeout: const Duration(seconds: 90),
-      reason: 'home',
-    );
+    await showGroupCard(t, gid);
     await _pumpFor(t, const Duration(seconds: 1));
 
     // 1. The + opens the editor at once: no which-group sheet, nobody picked yet.

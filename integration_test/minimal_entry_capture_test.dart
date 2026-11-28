@@ -125,12 +125,7 @@ void main() {
         ),
       ),
     );
-    await pumpUntil(
-      t,
-      () => find.byKey(Key('group-card-$gid')).evaluate().isNotEmpty,
-      timeout: const Duration(seconds: 90),
-      reason: 'home',
-    );
+    await showGroupCard(t, gid);
     await _pumpFor(t, const Duration(seconds: 2));
 
     // Groups home: top, then scrolled so the hero reaches the status bar.
