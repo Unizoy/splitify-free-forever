@@ -227,7 +227,10 @@ void main() {
         printOnFailure('cleanup failed: $e');
       }
       await b?.dispose();
-      c.dispose();
+      // Finish the sync a last write asked for before the database closes (round 5 device run: a debounced
+      // sync pulled into the closed database after the test and failed it with "Can't re-open a database").
+      await c.read(syncEngineProvider).sync().catchError((Object _) {});
+      c.dispose(); // cancels any sync still waiting for its debounce
       await db.close();
       await a.auth.signOut(scope: SignOutScope.local);
     }
