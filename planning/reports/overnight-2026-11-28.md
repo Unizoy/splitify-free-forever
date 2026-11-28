@@ -47,9 +47,14 @@ whole time. Logs: `splitify-artifacts\phase-r5\`.
 | w2x (capture runner: several friends, contacts picker, default payer, Show in INR) | **PASS** after a test fix (it now scrolls the lazy Groups grid) |
 | R4-DEV-05 Android backup off (`pkgFlags`, `bmgr backupnow` refused) | **PASS** |
 | R4-DEV-06 share to Splitify (file:// and own-provider URIs ignored, gallery picture opens the editor) | **NOT CONCLUSIVE**: the installed `.qa` copy was a debug test build, which stays on the splash screen when started by an intent outside `flutter test`; the check needs an x64 `.qa` profile build of the real app. Covered by unit tests (S-478) |
-| R4-DEV-01..04 (`r4_robustness_test`: clock a day behind, refused-then-retried edit, commit-order race, lost answers) | **FAIL** at 17 s on the first try (re-run with the full log is queued) |
+| R4-DEV-01..04 (`r4_robustness_test`: clock a day behind, refused-then-retried edit, commit-order race, lost answers) | **FAIL, environment** (open). Run 1 failed in teardown (a debounced sync pulled into the closed test database; test fixed). Run 2: the second person's edit came back `superseded` instead of `applied`, because the cold-booted headless emulator's clock is **5 h 30 min behind** (phone epoch 1795886590 vs PC 1795906391, a UTC/IST mix-up at boot). The test stamps B's edits with the raw phone clock, while A's app corrects its clock from the server, so A always wins. Not an app bug, but the scenarios did not complete: re-run after fixing the emulator clock (or stamp B with server time) |
 | d034_a (capture runner: two-person answers, split by items, on-device receipt OCR, restore) | **PASS** |
-| still running at the time of writing: d034_b, d034_c, d034_d, UPI (fake UPI app), airplane mode, minimal_entry / groups / pay / pay-UPI / entry-capture, receipts offline upload, groups review | see the update below |
+| d034_b (friend code link, batch settle offline → online, restore, batch UPI to the fake UPI app, share reminder) | **PASS** |
+| d034_c (lines, trip dates, notes offline → e2e-b, trip-end nudge on DEV, filter restart, settled history, search) | **PASS** (the trip-end nudge was triggered on DEV with `private.send_settle_nudges`, as the runner asks) |
+| minimal_entry | **FAIL → test fixed, not re-run** (lazy Groups grid; `showGroupCard`) |
+| receipts_offline_upload | **FAIL → test fixed, not re-run** (fixed 1 s waits missed the sheets on the CPU renderer) |
+| scenarios/groups_review | **FAIL → test fixed, not re-run** (the archived row is further down the lazy list) |
+| **Not run (time):** d034_d (search, data zip, month totals, trends, real airplane mode), UPI (`friends_upi`, `minimal_pay_upi` with the fake UPI app), `offline_airplane` (airplane.ps1), minimal_groups, minimal_pay, minimal_entry_capture, background_sync (WorkManager), app_lock (run_lock_e2e), perf drives | **SKIPPED** (all passed in round 1 on the same flows; re-run them first next time) |
 
 Test-only fixes from the device run (no app change): the Groups home lists unsettled groups first in a lazy grid,
 so tests now scroll to a new, settled test group (`showGroupCard`); the receipt test waits for each sheet; the
@@ -60,6 +65,13 @@ Skipped for the 23:30 deadline: the motion video re-recording, the two R3-B perf
 rows, search), the screen walk at text size 2.0 on the device (R3-A's goldens cover 7 sizes × 4 text sizes).
 `perf_test` / `perf_screens_test` use `flutter drive`, which would uninstall the app it ran, so they never run
 while your app is installed.
+
+Final screenshots: `splitify-artifacts\screenshots\final-0.3.0-*.png`, 51 device captures of 30 screens in light
+and dark from tonight's w2x and d034 A–C runs (0.3.0 code, CPU renderer, text 1.0), listed at the top of
+`screenshots\INDEX.md`. No new text-size 2.0 captures (see above).
+
+Real bug found and fixed tonight: S-483 (sign-out vs. token refresh). Everything else that failed on the device
+was a test that had drifted from rounds 2–3 (lazy Groups grid, slower frames) or the emulator's clock.
 
 ### Preview APK
 
