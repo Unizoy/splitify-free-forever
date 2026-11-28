@@ -54,6 +54,13 @@ val splitPerAbi = (findProperty("split-per-abi") as String?)?.toBoolean() ?: fal
 val targetAbis = (findProperty("target-platform") as String?)
     ?.split(',')?.mapNotNull { flutterAbis[it.trim()] }?.takeIf { it.isNotEmpty() }
 
+// Headless emulator under a Windows window-handle leak (round 5, S-481): any GPU context the app opens crashes the
+// windowless emulator (exit 139), while Flutter's CPU renderer draws fine. SPLITIFY_SOFTWARE_RENDERING=1 makes
+// debug and profile builds (device tests, captures) start with software rendering and Impeller off, through the
+// engine's manifest flags. Release builds never read it (the engine ignores the flag in release anyway).
+val softwareRendering = System.getenv("SPLITIFY_SOFTWARE_RENDERING") == "1"
+if (softwareRendering) logger.lifecycle("Splitify: debug/profile builds use Flutter software rendering")
+
 android {
     namespace = "com.unizoy.splitify"
     compileSdk = 37
@@ -101,6 +108,12 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+        }
+    }
+
+    if (softwareRendering) {
+        listOf("debug", "profile").forEach { name ->
+            sourceSets.findByName(name)?.manifest?.srcFile("src/softwareRendering/AndroidManifest.xml")
         }
     }
 

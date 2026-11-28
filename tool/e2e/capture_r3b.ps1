@@ -2,7 +2,7 @@
 # `adb shell screenrecord`, without the flutter tool on the device (profile APK, `.qa` id, `adb install -r`,
 # `am start`; never uninstalls). Saves splitify-artifacts\screenshots\r3b-motion.mp4 and a PNG per step.
 #   powershell -File tool\e2e\capture_r3b.ps1 [-SkipBuild]
-param([switch]$SkipBuild, [int]$Seconds = 45)
+param([switch]$SkipBuild, [int]$Seconds = 45, [switch]$SoftwareRendering)
 $ErrorActionPreference = 'Continue'
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 Set-Location $repo
@@ -11,6 +11,9 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 $env:SPLITIFY_APP_ID_SUFFIX = '.qa'
 $app = 'com.unizoy.splitify.qa'
 $component = "$app/com.unizoy.splitify.MainActivity"
+# Headless emulator (S-481): -SoftwareRendering starts the app with Flutter's CPU renderer (engine intent
+# extras, honoured in profile builds); GPU contexts crash the windowless emulator under the handle leak.
+$startExtras = if ($SoftwareRendering) { @('--ez', 'enable-software-rendering', 'true', '--ez', 'enable-impeller', 'false') } else { @() }
 $artifacts = 'C:\Users\mohit\OneDrive\Desktop\theCode\splitify-artifacts'
 $shots = Join-Path $artifacts 'screenshots'
 $apk = Join-Path $artifacts 'r3b-perf\capture-r3b.apk'
@@ -37,7 +40,7 @@ try {
   & $adb shell rm -f /sdcard/r3b-motion.mp4
   $rec = Start-Process -FilePath $adb -ArgumentList @('shell', 'screenrecord', '--time-limit', "$Seconds", '/sdcard/r3b-motion.mp4') -PassThru -WindowStyle Hidden
   Start-Sleep 1
-  & $adb shell am start -n $component | Out-Null
+  & $adb shell am start -n $component @startExtras | Out-Null
   $seen = @{}
   $deadline = (Get-Date).AddSeconds($Seconds + 30)
   while ((Get-Date) -lt $deadline) {
@@ -56,7 +59,7 @@ try {
     }
     if ($seen.ContainsKey('done') -or ($lines -match 'Some tests failed')) { break }
     $top = (& $adb shell dumpsys activity activities) -match 'topResumedActivity'
-    if (-not ($top -match [regex]::Escape($app))) { & $adb shell am start -n $component | Out-Null }
+    if (-not ($top -match [regex]::Escape($app))) { & $adb shell am start -n $component @startExtras | Out-Null }
   }
   $lines | Out-File -Encoding utf8 (Join-Path $artifacts 'r3b-perf\capture-logcat.txt')
   if (-not $rec.HasExited) { Wait-Process -Id $rec.Id -Timeout ($Seconds + 10) -ErrorAction SilentlyContinue }

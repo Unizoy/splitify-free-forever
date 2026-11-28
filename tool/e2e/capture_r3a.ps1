@@ -8,9 +8,14 @@
 # - Each `UI-CAPTURE <name>` becomes splitify-artifacts\screenshots\r3a-<Prefix>-<name>-<variant>.png.
 # - The small display is set once before the app starts (switching size and density for every screen froze the
 #   emulator twice). Font scale, display size and density are ALWAYS reset at the end (finally).
+# Round 5 (final screenshots): -Dark captures in dark mode (`cmd uimode night yes`, reset at the end), -Scales
+# limits the font scales (e.g. 1.0,2.0), -FilePrefix replaces the `r3a-<Prefix>` file name start.
 param(
   [string]$Prefix = 'after',
   [switch]$Small,
+  [switch]$Dark,
+  [string[]]$Scales,
+  [string]$FilePrefix,
   [int]$Hold = 16,
   [string]$Device = 'emulator-5554',
   [string]$Out = 'C:\Users\mohit\OneDrive\Desktop\theCode\splitify-artifacts\screenshots'
@@ -33,8 +38,9 @@ function Reset-Display {
 }
 
 function Save-Shot([string]$name) {
+  $start = if ($FilePrefix) { $FilePrefix } else { "r3a-$Prefix" }
   & $adb -s $Device shell screencap -p /sdcard/r3a.png
-  & $adb -s $Device pull /sdcard/r3a.png (Join-Path $Out "r3a-$Prefix-$name.png") 2>$null | Out-Null
+  & $adb -s $Device pull /sdcard/r3a.png (Join-Path $Out "$start-$name.png") 2>$null | Out-Null
 }
 
 $variants = if ($Small) {
@@ -42,10 +48,14 @@ $variants = if ($Small) {
 } else {
   @(@{ n = '100'; f = '1.0' }, @{ n = '085'; f = '0.85' }, @{ n = '130'; f = '1.3' }, @{ n = '200'; f = '2.0' })
 }
+if ($Scales) {
+  $want = @($Scales | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+  $variants = @($variants | Where-Object { $want -contains $_.f })
+}
 
 try {
   Reset-Display
-  & $adb -s $Device shell cmd uimode night no | Out-Null
+  & $adb -s $Device shell cmd uimode night $(if ($Dark) { 'yes' } else { 'no' }) | Out-Null
   if ($Small) {
     & $adb -s $Device shell wm size 720x1280
     & $adb -s $Device shell wm density 360

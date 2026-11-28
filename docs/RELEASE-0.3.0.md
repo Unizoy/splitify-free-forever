@@ -19,7 +19,7 @@ Set-Location $repo
 | --- | --- | --- |
 | R1 | **Do not use `supabase db push` on prod.** Our files are named `0025_…`, but prod's migration history has timestamp versions (`20261126…`). The CLI would not match them and would try to run 0001–0024 again. | Apply 0025–0031 one by one (step 3). |
 | R2 | **The server URL is built into the APK.** If you want a custom domain (step 9), set it up **before** you build. Otherwise you need another build later. | Decide on step 9 before step 11. |
-| R3 | **Version codes and split APKs.** `--split-per-abi` adds 1000 × ABI to the version code: 0.2.0 arm64 = 2003, universal = 3. A phone that has the arm64 APK refuses the universal 0.3.0 (code 4) with "App not installed" (that's a downgrade). | Give everyone the **arm64-v8a** APK again (code 2004). Use the universal APK only for new installs, or for phones that had the universal one. |
+| R3 | **Version codes and split APKs.** `--split-per-abi` adds 1000 × ABI to the version code: 0.2.0 (build 3) was universal 3, armeabi-v7a 1003, arm64-v8a 2003, x86_64 4003. 0.3.0 is already set to **0.3.0+5000** (S-480): universal 5000, armeabi-v7a 6000, arm64-v8a 7000, x86_64 9000, so every 0.3.0 APK updates every 0.2.0 APK. | Keep the build number. The next release needs a build number above 5000 (e.g. 0.4.0+6000). |
 | R4 | **Same signing key.** Only an APK signed with `secrets\splitify-release.jks` updates 0.2.0 without losing data. | Check that the build log says `Signing with secrets\release-key.properties`, then check the certificate in step 12. |
 | R5 | **Order: database first, then the APK.** 0.3.0 needs the new tables and functions. 0.2.0 keeps working on the new schema, because every change is additive and old apps skip rows they don't know. | Do steps 3–7 before anyone installs 0.3.0. |
 | R6 | **Push on a real phone was never tested.** Test builds (`.qa`) have no Firebase. Settle-up nudges, the monthly summary and one-push-per-batch were checked on the server only (`push_status`). Crash reports never ran on a device. | The real-phone checks in step 14 (items 12 and 18). |
@@ -61,25 +61,22 @@ gh pr merge feat/simple-add-expense --merge   # merge commit (D-021); keep the b
 
 ## 2. Version 0.3.0
 
-Version code 4: arm64 becomes 2004, armeabi-v7a 1004, universal 4 (see R3).
-
-```powershell
-git switch main
-git pull
-git switch -c chore/version-0.3.0
-$f = "$repo\pubspec.yaml"   # read and written as UTF-8 without BOM (Set-Content in PowerShell 5.1 adds a BOM)
-[IO.File]::WriteAllText($f, ([IO.File]::ReadAllText($f) -replace 'version: 0\.2\.0\+3', 'version: 0.3.0+4'))
-Select-String -Path pubspec.yaml -Pattern '^version:'          # expect: version: 0.3.0+4
-```
+Already done on the branch (round 5, S-480): `pubspec.yaml` says `version: 0.3.0+5000` and
+`lib/core/config/app_info.dart` says `0.3.0` (a test keeps them in step and checks the codes stay above 4003).
+Codes: universal 5000, armeabi-v7a 6000, arm64-v8a 7000, x86_64 9000 (see R3).
 
 In `CHANGELOG.md`, change `## [0.3.0] - Unreleased` to today's date. Then:
 
 ```powershell
-git add pubspec.yaml CHANGELOG.md
-git commit -m "chore: version 0.3.0+4"
-git push -u origin chore/version-0.3.0
-gh pr create --base main --head chore/version-0.3.0 --title "chore: version 0.3.0+4" --body "Release 0.3.0."
-gh pr merge chore/version-0.3.0 --merge
+git switch main
+git pull
+git switch -c chore/changelog-0.3.0
+Select-String -Path pubspec.yaml -Pattern '^version:'          # expect: version: 0.3.0+5000
+git add CHANGELOG.md
+git commit -m "chore: 0.3.0 release date"
+git push -u origin chore/changelog-0.3.0
+gh pr create --base main --head chore/changelog-0.3.0 --title "chore: 0.3.0 release date" --body "Release 0.3.0."
+gh pr merge chore/changelog-0.3.0 --merge
 git switch main
 git pull
 ```
@@ -342,7 +339,7 @@ $bt = Get-ChildItem "$env:LOCALAPPDATA\Android\Sdk\build-tools" -Directory | Sor
 & "$($bt.FullName)\apksigner.bat" verify --print-certs "$out\splitify-arm64-v8a.apk"
 #   expect the release certificate: SHA-1 starting EB:03:F7:95 (the same as 0.2.0)
 & "$($bt.FullName)\aapt2.exe" dump badging "$out\splitify-arm64-v8a.apk" | Select-String "versionCode"
-#   expect package name='com.unizoy.splitify' versionCode='2004' versionName='0.3.0'
+#   expect package name='com.unizoy.splitify' versionCode='7000' versionName='0.3.0'
 ```
 
 ## 13. Draft GitHub release

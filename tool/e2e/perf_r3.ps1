@@ -8,7 +8,7 @@
 # com.Splitwise.SplitwiseMobile are never touched (pm list before and after is logged).
 #   powershell -File tool\e2e\perf_r3.ps1 -Label before -Build        # builds only (no device, no lock)
 #   powershell -File tool\e2e\perf_r3.ps1 -Label before -Run          # runs the built APKs (holds the lock)
-param([string]$Label = 'run', [switch]$Build, [switch]$Run, [int]$StartRuns = 6, [switch]$NoLock,
+param([string]$Label = 'run', [switch]$Build, [switch]$Run, [int]$StartRuns = 6, [switch]$NoLock, [switch]$SoftwareRendering,
   [ValidateSet('both', 'screens', 'startup')][string]$Only = 'both')
 $ErrorActionPreference = 'Continue'
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
@@ -18,6 +18,9 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 $env:SPLITIFY_APP_ID_SUFFIX = '.qa'
 $app = 'com.unizoy.splitify.qa'
 $component = "$app/com.unizoy.splitify.MainActivity"
+# Headless emulator (S-481): -SoftwareRendering starts the app with Flutter's CPU renderer (engine intent
+# extras, honoured in profile builds); GPU contexts crash the windowless emulator under the handle leak.
+$startExtras = if ($SoftwareRendering) { @('--ez', 'enable-software-rendering', 'true', '--ez', 'enable-impeller', 'false') } else { @() }
 $artifacts = 'C:\Users\mohit\OneDrive\Desktop\theCode\splitify-artifacts'
 $out = Join-Path $artifacts 'r3b-perf'
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -61,7 +64,7 @@ try {
     & $adb install -r $screensApk | Out-Null
     & $adb shell am force-stop $app
     & $adb logcat -c
-    & $adb shell am start -n $component | Out-Null
+    & $adb shell am start -n $component @startExtras | Out-Null
     $deadline = (Get-Date).AddMinutes(12)
     $done = $false
     while (-not $done -and (Get-Date) -lt $deadline) {
@@ -71,7 +74,7 @@ try {
       $top = (& $adb shell dumpsys activity activities) -match 'topResumedActivity'
       if (-not ($top -match [regex]::Escape($app))) {
         Write-Host "app not in front ($top): bringing it back"
-        & $adb shell am start -n $component | Out-Null
+        & $adb shell am start -n $component @startExtras | Out-Null
       }
       $lines = & $adb logcat -d -s flutter:I
       if ($lines -match 'R3PERF-DONE|Some tests failed|EXCEPTION CAUGHT') { $done = $true }
@@ -89,7 +92,7 @@ try {
       & $adb shell am force-stop $app
       Start-Sleep 3
       & $adb logcat -c
-      $r = (& $adb shell am start -W -n $component) -join ' '
+      $r = (& $adb shell am start -W -n $component @startExtras) -join ' '
       Start-Sleep 7
       $s = (& $adb logcat -d -s flutter:I) -match 'R3START'
       $total = if ($r -match 'TotalTime: (\d+)') { $Matches[1] } else { '?' }

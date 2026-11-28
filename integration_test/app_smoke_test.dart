@@ -4,6 +4,8 @@ import 'package:integration_test/integration_test.dart';
 import 'package:splitify/app/bootstrap.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'support/harness.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -18,14 +20,16 @@ void main() {
     final auth = Supabase.instance.client.auth;
     if (auth.currentSession != null) await auth.signOut(scope: SignOutScope.local);
     await tester.pumpWidget(app);
-    // The welcome screen animates forever, so never wait for it to settle.
-    await tester.pump(const Duration(seconds: 1));
+    // The welcome screen animates forever, so never wait for it to settle. Wait for it instead of a fixed
+    // second: a debug build on the CPU renderer (headless emulator, S-481) needs a few seconds for the first frames.
     final getStarted = find.byKey(const Key('welcome-get-started'));
+    await pumpUntil(tester, () => getStarted.evaluate().isNotEmpty, reason: 'welcome screen');
     expect(getStarted, findsOneWidget);
 
     // Signed out (phase 05+), Get started leads to sign-in, not the shell (phase 19 regression update).
     await tester.tap(getStarted);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byKey(const Key('sign-in-email')), findsOneWidget);
+    final email = find.byKey(const Key('sign-in-email'));
+    await pumpUntil(tester, () => email.evaluate().isNotEmpty, reason: 'sign-in screen');
+    expect(email, findsOneWidget);
   });
 }
