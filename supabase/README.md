@@ -19,7 +19,7 @@ users (backups, no pausing). Note the project ref, the project URL and the publi
 
 ### 2. Apply the migrations
 
-Apply `0001` to `0024` in number order. Some numbers are skipped on purpose (`0011`, `0012`, `0018`, `0020`).
+Apply every file from `0001` to the newest one, in number order. Some numbers are skipped on purpose (`0011`, `0012`, `0018`, `0020`).
 `0023` (payment capture) belongs to the payment bubble, which this version of the app does not have (D-030); it is
 harmless, so apply it anyway to keep the order. Use either:
 
@@ -27,7 +27,8 @@ harmless, so apply it anyway to keep the order. Use either:
 - **CLI**: `supabase link --project-ref <ref>` then `supabase db push`.
 
 The migrations also enable the extensions (`pgcrypto`, `pg_net`, `pg_cron`, `pgtap`), create the storage buckets
-(`receipts`, `group-covers`, `avatars`) and their policies, and create the cron jobs (step 4).
+(`receipts`, `group-covers`, `avatars` and the private `expense-files` bucket for expense photos and PDFs) and
+their policies, and create the cron jobs (step 4).
 
 ### 3. Set the project URL once
 
@@ -50,6 +51,8 @@ The migrations create these jobs (times are UTC):
 | `fetch-rates-morning`, `fetch-rates-evening` | `15 1 * * *`, `15 13 * * *` | Call the `fetch-rates` function (daily Frankfurter rates, twice a day) |
 | `generate-recurring` | `40 18 * * *` | Create due recurring expenses (00:10 IST) |
 | `housekeeping` | `0 20 * * 0` | Weekly: delete `join_attempts` older than 1 day |
+| `settle-nudges` | `30 4 * * *` | Settle-up reminders for groups that turned them on (10:00 IST) |
+| `monthly-summary` | `30 3 1 * *` | Monthly summary push for people who turned it on (1st of the month, 09:00 IST) |
 
 Push notifications are not a cron job. A database trigger calls `send-push` when a notification row is created.
 
