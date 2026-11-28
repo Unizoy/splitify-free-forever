@@ -75,7 +75,8 @@ if (Test-Path $jpg) {
 $testArgs = @('test', 'integration_test/r4_robustness_test.dart', '-d', 'emulator-5554', '--no-uninstall',
   '--dart-define-from-file=secrets/env.dev.json')
 if ($PinHostIp) { $testArgs += "--dart-define=PIN_HOST_IP=$PinHostIp" }
-& flutter.bat @testArgs 2>&1 | Tee-Object -Variable run | Out-Null
+$run = & flutter.bat @testArgs 2>&1
+$run | Out-File -Encoding utf8 (Join-Path $script:out 'r4-robustness-test.log')
 $tail = ($run | Select-Object -Last 4) -join ' '
 Check 'R4-DEV-01..04 integration test' ($tail -match 'All tests passed') $tail
 Note "failures: $fails"
