@@ -54,7 +54,8 @@ whole time. Logs: `splitify-artifacts\phase-r5\`.
 | minimal_entry | **FAIL → test fixed, not re-run** (lazy Groups grid; `showGroupCard`) |
 | receipts_offline_upload | **FAIL → test fixed, not re-run** (fixed 1 s waits missed the sheets on the CPU renderer) |
 | scenarios/groups_review | **FAIL → test fixed, not re-run** (the archived row is further down the lazy list) |
-| **Not run (time):** d034_d (search, data zip, month totals, trends, real airplane mode), UPI (`friends_upi`, `minimal_pay_upi` with the fake UPI app), `offline_airplane` (airplane.ps1), minimal_groups, minimal_pay, minimal_entry_capture, background_sync (WorkManager), app_lock (run_lock_e2e), perf drives | **SKIPPED** (all passed in round 1 on the same flows; re-run them first next time) |
+| d034_d (search, your data zip, month totals, trends, **real airplane mode**) | **PASS** |
+| **Not run (time):** UPI (`friends_upi`, `minimal_pay_upi` with the fake UPI app), `offline_airplane` (airplane.ps1), minimal_groups, minimal_pay, minimal_entry_capture, background_sync (WorkManager), app_lock (run_lock_e2e), perf drives | **SKIPPED** (all passed in round 1 on the same flows; re-run them first next time) |
 
 Test-only fixes from the device run (no app change): the Groups home lists unsettled groups first in a lazy grid,
 so tests now scroll to a new, settled test group (`showGroupCard`); the receipt test waits for each sheet; the
@@ -67,7 +68,7 @@ rows, search), the screen walk at text size 2.0 on the device (R3-A's goldens co
 while your app is installed.
 
 Final screenshots: `splitify-artifacts\screenshots\final-0.3.0-*.png`, 51 device captures of 30 screens in light
-and dark from tonight's w2x and d034 A–C runs (0.3.0 code, CPU renderer, text 1.0), listed at the top of
+and dark from tonight's w2x and d034 A–D runs (0.3.0 code, CPU renderer, text 1.0), listed at the top of
 `screenshots\INDEX.md`. No new text-size 2.0 captures (see above).
 
 Real bug found and fixed tonight: S-483 (sign-out vs. token refresh). Everything else that failed on the device
