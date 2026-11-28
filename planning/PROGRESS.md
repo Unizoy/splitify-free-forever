@@ -64,3 +64,11 @@ Current phase: _none in progress_ (05 + 06 leftovers finished 2026-11-22 on `pha
   format, analyze (0 errors/warnings), guards, 4,164 tests in 4 chunks (coverage 95.3 %), pgTAP 280 47/47,
   290 32/32 + regressions, deno 56, release arm64 +0.2 MB, device e2e `w2y_test` green. S-430..S-439.
   [report](reports/w2y.md)
+- 2026-11-28, round 4 R4 robustness without the emulator (`feat/r4-robustness`, off `feat/simple-add-expense`, no PR):
+  sync stress suite (modelled server + file-backed phones, faults/kills/skew/nudge storms, 40 x 300 fuzz green),
+  money/input property and fuzz tests (82), attack suite 310 + seq-horizon 311, client security review. 17 bugs
+  fixed (lost edits after superseded/duplicate, seq/commit-order race in pulls (0031) and the bell, debug log
+  quoting rows, share-target file theft, Android backup, attachment overwrite, batch push replay, deep-link
+  crashes, text cut inside characters, CSV/receipt issues). Gates: format, analyze (0 errors/warnings), guards,
+  4,844 tests in 4 chunks (coverage 95.0 %), pgTAP 33 files / 1,221, advisors nothing new, deno 56. Migration 0031
+  applied on DEV. Device scenarios prepared (emulator down). S-460..S-479. [report](reports/r4-robustness.md)
