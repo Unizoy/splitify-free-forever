@@ -3089,6 +3089,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get googleNotSetUp => 'Not set up in this build';
 
   @override
+  String get googleErrorNotSetUp =>
+      'Google sign-in isn\'t set up for this version of the app. Use the email code instead.';
+
+  @override
+  String get googleErrorOther => 'Couldn\'t sign in with Google. Try again or use the email code.';
+
+  @override
+  String get signInUsedGoogleHint => 'You\'ve used Google with this email. Continue with Google?';
+
+  @override
+  String get googleLinkedNotice =>
+      'This email is linked to your Google account — you can also use Continue with Google.';
+
+  @override
   String get orDivider => 'or';
 
   @override

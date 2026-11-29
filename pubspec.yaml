@@ -1,7 +1,7 @@
 name: splitify
 description: "Splitify Free Forever - free, open-source expense splitting for India."
 publish_to: 'none'
-version: 0.3.0+5000
+version: 0.3.1+5001
 
 environment:
   sdk: ^3.14.0
@@ -26,6 +26,8 @@ dependencies:
   firebase_crashlytics: ^6.1.0
   flutter_local_notifications: ^23.0.3
   google_sign_in: ^7.2.0
+  # S-502: emails the sign-in screen remembers are kept as SHA-256 hashes (already a transitive dependency).
+  crypto: ^3.0.6
   image_picker: ^1.2.4
   # S-110: set useAndroidPhotoPicker (Android photo picker, no storage permission); same federated plugin.
   image_picker_android: ^0.8.13+25

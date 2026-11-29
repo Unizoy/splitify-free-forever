@@ -66,6 +66,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final state = ref.watch(signInControllerProvider);
     final google = ref.watch(googleConfiguredProvider);
     final failure = state.failure;
+    final googleFailure = state.googleFailure;
+    // S-502: this email signed in with Google on this phone before (no server lookup).
+    final usedGoogle = google && ref.read(signInMemoryProvider).usedGoogle(_email.text);
     return AuthPage(
       title: l.signInTitle,
       // Opened from an invite (S-283): say the group opens right after.
@@ -85,6 +88,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           loading: _googleBusy,
           onPressed: state.busy ? null : _google,
         ),
+        if (googleFailure != null) AuthMessage(googleFailureText(l, googleFailure)),
         if (!google) ...[
           const SizedBox(height: AppSpacing.s2),
           Center(
@@ -113,10 +117,26 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           controller: _email,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.send,
-          onChanged: (_) => ref.read(signInControllerProvider.notifier).clearFailure(),
+          onChanged: (_) {
+            ref.read(signInControllerProvider.notifier).clearFailure();
+            setState(() {});
+          },
           onSubmitted: (_) => _send(),
           errorText: failure == null ? null : authFailureText(l, failure),
         ),
+        if (usedGoogle) ...[
+          AuthMessage(l.signInUsedGoogleHint, error: false),
+          const SizedBox(height: AppSpacing.s3),
+          PillButton(
+            key: const Key('sign-in-google-hint'),
+            label: l.continueWithGoogle,
+            leading: const GoogleMark(),
+            variant: PillVariant.outline,
+            size: PillSize.medium,
+            loading: _googleBusy,
+            onPressed: state.busy ? null : _google,
+          ),
+        ],
         const SizedBox(height: AppSpacing.s6),
         PillButton(
           key: const Key('sign-in-send'),

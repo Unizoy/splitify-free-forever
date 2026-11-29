@@ -12,10 +12,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:splitify/app/router.dart';
 import 'package:splitify/core/config/preferences.dart';
 import 'package:splitify/data/data_providers.dart';
+import 'package:splitify/data/local/sign_in_memory.dart';
 import 'package:splitify/data/repositories/auth_repository.dart';
 import 'package:splitify/data/repositories/profile_repository.dart';
 import 'package:splitify/features/account/presentation/profile_edit_screen.dart';
 import 'package:splitify/features/auth/application/auth_providers.dart';
+import 'package:splitify/features/auth/presentation/code_screen.dart' show CodeBoxes;
 import 'package:splitify/features/photos/application/photo_providers.dart';
 import 'package:splitify/domain/entities/prepared_image.dart';
 import 'package:splitify/l10n/app_localizations.dart';
@@ -45,10 +47,14 @@ Future<_Harness> _pump(
   Uint8List? photo,
   Uint8List? profilePhoto,
   int codeLength = 6,
+  List<String> usedGoogle = const [],
 }) async {
   FlutterSecureStorage.setMockInitialValues({});
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
+  for (final email in usedGoogle) {
+    await SignInMemory(prefs).rememberGoogle(email);
+  }
   final auth = FakeAuthRepository(user: user);
   const avatarPath = 'u1/avatar.jpg';
   final remote = FakeProfileRemote(
@@ -222,6 +228,113 @@ void main() {
     await _settle(tester);
     expect(h.auth.calls, contains('google'));
     expect(find.text('Continue with Google'), findsOneWidget);
+  });
+
+  testWidgets('S-500 a Google failure shows its own message, never a spinner left on', (
+    tester,
+  ) async {
+    final h = await _pump(tester, Routes.signIn, google: true);
+    Finder dots(String key) =>
+        find.descendant(of: find.byKey(Key(key)), matching: find.byType(DotsPulse));
+    Future<void> tapGoogle() async {
+      await tester.tap(find.byKey(const Key('sign-in-google')));
+      await _settle(tester);
+    }
+
+    const notSetUp =
+        "Google sign-in isn't set up for this version of the app. Use the email code instead.";
+    const other = "Couldn't sign in with Google. Try again or use the email code.";
+    h.auth.fail = const AuthFailure(AuthFailureCode.notConfigured);
+    await tapGoogle();
+    expect(find.text(notSetUp), findsOneWidget);
+    expect(dots('sign-in-google'), findsNothing);
+    expect(dots('sign-in-send'), findsNothing);
+    // Shown under the Google button, not as the email field's error.
+    expect(
+      tester.getTopLeft(find.text(notSetUp)).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('sign-in-email'))).dy),
+    );
+
+    h.auth.googleError = StateError('plugin');
+    await tapGoogle();
+    expect(find.text(other), findsOneWidget);
+    expect(dots('sign-in-google'), findsNothing);
+    expect(dots('sign-in-send'), findsNothing);
+
+    h.auth.fail = const AuthFailure(AuthFailureCode.offline);
+    await tapGoogle();
+    expect(find.textContaining("You're offline"), findsOneWidget);
+
+    h.auth.fail = const AuthFailure(AuthFailureCode.cancelled);
+    await tapGoogle();
+    expect(find.text(notSetUp), findsNothing);
+    expect(find.text(other), findsNothing);
+    expect(find.textContaining("You're offline"), findsNothing);
+    expect(h.auth.currentUser, isNull);
+    await tapGoogle();
+    expect(h.auth.currentUser?.email, 'g@splitify.test');
+  });
+
+  testWidgets('S-502 an email used with Google on this phone suggests Google above Send code', (
+    tester,
+  ) async {
+    final h = await _pump(tester, Routes.signIn, google: true, usedGoogle: ['asha@splitify.test']);
+    const hint = "You've used Google with this email. Continue with Google?";
+    expect(find.text(hint), findsNothing);
+    await tester.enterText(find.byType(TextField), 'ravi@splitify.test');
+    await tester.pump();
+    expect(find.text(hint), findsNothing);
+    await tester.enterText(find.byType(TextField), ' Asha@splitify.test');
+    await tester.pump();
+    expect(find.text(hint), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('sign-in-google-hint'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('sign-in-send'))).dy),
+    );
+    await tester.tap(find.byKey(const Key('sign-in-google-hint')));
+    await _settle(tester);
+    expect(h.auth.calls, ['google']);
+  });
+
+  testWidgets('S-503 email code into a Google-linked account: notice on the next page', (
+    tester,
+  ) async {
+    final h = await _pump(tester, Routes.signIn, gate: true);
+    h.auth.verifyProviders = const {'email', 'google'};
+    await tester.enterText(find.byType(TextField), 'asha@splitify.test');
+    await tester.tap(find.text('Send code'));
+    await _settle(tester);
+    await tester.enterText(find.byKey(const Key('code-input')), '123456');
+    await _settle(tester);
+    expect(find.text('What should friends call you?'), findsOneWidget);
+    expect(
+      find.text(
+        'This email is linked to your Google account — you can also use Continue with Google.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('S-501 tapping the code boxes after closing the keyboard opens it again', (
+    tester,
+  ) async {
+    await _pump(tester, '${Routes.signInCode}?email=asha%40splitify.test');
+    expect(tester.testTextInput.isVisible, isTrue, reason: 'autofocus opens the keyboard');
+    // The person closes the keyboard (back / hide key): the hidden field keeps its focus.
+    tester.testTextInput.hide();
+    final focus = tester.widget<TextField>(find.byKey(const Key('code-input'))).focusNode!;
+    expect(focus.hasFocus, isTrue);
+    await tester.tap(find.byType(CodeBoxes));
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+    // Without focus a tap focuses the field and opens the keyboard too.
+    focus.unfocus();
+    await tester.pump();
+    tester.testTextInput.hide();
+    await tester.tap(find.byType(CodeBoxes));
+    await tester.pump();
+    expect(focus.hasFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
   });
 
   testWidgets('dev login deep link signs in e2e-a and opens groups (T4)', (tester) async {

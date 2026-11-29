@@ -5,6 +5,7 @@ import 'package:logging/logging.dart';
 import 'package:splitify/core/config/env.dart';
 import 'package:splitify/core/config/preferences.dart';
 import 'package:splitify/data/data_providers.dart';
+import 'package:splitify/data/local/sign_in_memory.dart';
 import 'package:splitify/data/media_providers.dart';
 import 'package:splitify/data/repositories/auth_repository.dart';
 import 'package:splitify/data/repositories/local_wipe.dart';
@@ -33,6 +34,11 @@ final devLoginProvider = Provider<bool>((ref) => false);
 
 /// Password for the e2e test users (debug builds only).
 final e2ePasswordProvider = Provider<String>((ref) => '');
+
+/// Which emails signed in with Google on this phone (hashed, kept on sign-out; S-502).
+final signInMemoryProvider = Provider<SignInMemory>(
+  (ref) => SignInMemory(ref.watch(sharedPreferencesProvider)),
+);
 
 final profileRepositoryProvider = Provider<ProfileRepository>(
   (ref) => ProfileRepository(
@@ -122,7 +128,10 @@ class AccountActions {
     }
     await _ref.read(syncRepositoryProvider).pushBeforeSignOut();
     await _ref.read(signOutHooksProvider)();
+    final email = _ref.read(authRepositoryProvider).currentUser?.email;
     await _ref.read(authRepositoryProvider).deleteAccount();
+    // The deleted account's sign-in hint goes too (S-502).
+    await _ref.read(signInMemoryProvider).forget(email);
     await _ref.read(backgroundSyncProvider).stop();
     await _ref.read(localWipeProvider).wipe();
   }

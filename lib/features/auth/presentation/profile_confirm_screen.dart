@@ -7,6 +7,7 @@ import 'package:splitify/data/repositories/profile_repository.dart';
 import 'package:splitify/features/account/presentation/profile_form.dart';
 import 'package:splitify/features/auth/application/auth_providers.dart';
 import 'package:splitify/features/auth/application/pending_join.dart';
+import 'package:splitify/features/auth/application/sign_in_controller.dart';
 import 'package:splitify/features/auth/presentation/auth_page.dart';
 import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/components/components.dart';
@@ -72,6 +73,11 @@ class _ProfileConfirmScreenState extends ConsumerState<ProfileConfirmScreen> {
         ring: true,
       ),
       children: [
+        // S-503: the email code opened the account that already signs in with Google (one-time).
+        if (ref.watch(signInControllerProvider.select((s) => s.googleLinked))) ...[
+          AuthMessage(l.googleLinkedNotice, error: false),
+          const SizedBox(height: AppSpacing.s6),
+        ],
         ProfileFields(
           draft: draft,
           showCurrency: false,

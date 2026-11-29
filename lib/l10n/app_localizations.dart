@@ -5132,6 +5132,30 @@ abstract class AppLocalizations {
   /// **'Not set up in this build'**
   String get googleNotSetUp;
 
+  /// S-500: Credential Manager refused this app id / signing key (developer or configuration error).
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in isn\'t set up for this version of the app. Use the email code instead.'**
+  String get googleErrorNotSetUp;
+
+  /// S-500: any other Google sign-in failure; the real error is in the debug log.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in with Google. Try again or use the email code.'**
+  String get googleErrorOther;
+
+  /// S-502: above Send code when the typed email signed in with Google on this phone before.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used Google with this email. Continue with Google?'**
+  String get signInUsedGoogleHint;
+
+  /// S-503: shown once after an email-code sign-in into an account that also has Google.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is linked to your Google account — you can also use Continue with Google.'**
+  String get googleLinkedNotice;
+
   /// No description provided for @orDivider.
   ///
   /// In en, this message translates to:

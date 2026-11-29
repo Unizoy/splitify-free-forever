@@ -145,6 +145,16 @@ class CodeBoxes extends StatelessWidget {
   final int length;
   final bool error;
 
+  /// Closing the keyboard (back / hide key) leaves the hidden field focused, so `requestFocus` alone did
+  /// nothing on the next tap and the keyboard stayed closed (owner report, S-501): show it again.
+  void _openKeyboard() {
+    if (focusNode.hasFocus) {
+      unawaited(SystemChannels.textInput.invokeMethod<void>('TextInput.show'));
+    } else {
+      focusNode.requestFocus();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -181,7 +191,7 @@ class CodeBoxes extends StatelessWidget {
               ),
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: focusNode.requestFocus,
+                onTap: _openKeyboard,
                 child: ExcludeSemantics(
                   child: Row(
                     children: [
