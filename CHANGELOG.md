@@ -3,7 +3,15 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions are git tags (for example `v1.0.0`), not branches.
 
-## [0.3.0] - Unreleased
+## [0.3.2] - 2026-11-29
+
+- **New logo** everywhere: app icon, splash screen, notification icon, home-screen widget and inside the app.
+- **Sign-in fixes:** clear messages when Google sign-in fails; the code field reopens the keyboard when tapped
+  again; if you used Google before, signing in with an email code reminds you of that and uses the same account.
+
+The production server was updated on 2026-11-29 (migrations 0025–0031 and `send-push`).
+
+## [0.3.0] - Not released on its own (shipped as 0.3.2)
 
 Simpler screens, plus every Splitwise Pro feature for free. To update from 0.2.0, install the same kind of APK
 you had (most phones: arm64-v8a). Your data stays. The first start after the update downloads your groups once

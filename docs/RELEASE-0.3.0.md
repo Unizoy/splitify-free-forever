@@ -7,6 +7,13 @@ phone. Commands are PowerShell, run from the repo root of the main checkout, whe
 Production project: `splitify-prod`, ref `lhjnbixfpgfdszeuocvi` (Mumbai, Free plan). 0.2.0 is live there with
 migrations 0001–0024.
 
+> **Status 2026-11-29 (shipped as 0.3.2+5002):** steps 3–8 are done. 0025–0031 were applied in the Dashboard SQL
+> editor, each in `begin … commit` together with its own `supabase_migrations.schema_migrations` row (so the list
+> has 27 rows; `created_by = 'dashboard-sql-editor'`). The `pull_changes` / `flush_push_batches` hashes matched
+> before 0031. SQL tests 001, 190, 250–311 passed on prod inside rolled-back transactions (533 checks). `send-push`
+> was redeployed from the Dashboard code editor (version 2, Verify JWT off). Advisors: 0 errors, 22 warnings,
+> 5 info, as expected. Email OTP length is 6.
+
 ```powershell
 $repo = "$HOME\OneDrive\Desktop\theCode\splitify-free-forever"
 $ref  = 'lhjnbixfpgfdszeuocvi'
