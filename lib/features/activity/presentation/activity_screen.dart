@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:splitify/features/activity/application/activity_providers.dart';
+import 'package:splitify/features/activity/application/monthly_summary.dart';
 import 'package:splitify/features/activity/presentation/activity_feed.dart';
+import 'package:splitify/features/activity/presentation/monthly_summary_card.dart';
 import 'package:splitify/features/notifications/application/notifications_providers.dart';
 import 'package:splitify/features/search/presentation/search_screen.dart' show SearchRoutes;
 import 'package:splitify/features/sync/presentation/sync_refresh.dart';
@@ -28,10 +30,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final c = context.colors;
     final async = ref.watch(activityItemsProvider(null));
     final items = async.value;
     final unread = ref.watch(unreadNotificationsProvider).value ?? 0;
+    final month = ref.watch(monthSummaryProvider);
     Widget? content;
     Widget? feed;
     if (items == null) {
@@ -72,6 +74,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final header = OverlapColumn(
       top: HeroHeader(
         title: l.activityHero,
+        taglineTitle: true,
         art: (seed: 'activity-home', family: CoverFamily.trip),
         actions: [
           HeroIconButton(
@@ -100,18 +103,25 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                l.navActivity.toUpperCase(),
-                style: context.text.labelCaps.copyWith(color: c.textSecondary),
-              ),
+            // F14 (W2-Y): last month's summary in the first days of a month; × folds it away (S-451).
+            MotionSwitcher(
+              grow: true,
+              child: month == null
+                  ? const SizedBox(key: ValueKey('motion-month-none'), width: double.infinity)
+                  : Column(
+                      key: ValueKey('motion-month-${month.key}'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        MonthlySummaryCard(summary: month),
+                        const SizedBox(height: AppSpacing.s4),
+                      ],
+                    ),
             ),
+            // The hero says "Activity": the filters come first (D-033).
             if (items != null && items.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.s4),
               ActivityFilters(value: _filter, onChanged: (f) => setState(() => _filter = f)),
+              const SizedBox(height: AppSpacing.s2),
             ],
-            const SizedBox(height: AppSpacing.s4),
             if (content != null) ...[content, const SizedBox(height: AppSpacing.navReserve)],
           ],
         ),
@@ -125,9 +135,12 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             SliverToBoxAdapter(child: header),
             if (feed != null) ...[
               EntranceScope(
-                child: SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-                  sliver: feed,
+                child: SliverContentWidth(
+                  maxWidth: AppSpacing.maxPage,
+                  sliver: SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+                    sliver: feed,
+                  ),
                 ),
               ),
               const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.navReserve)),

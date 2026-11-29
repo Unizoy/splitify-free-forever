@@ -176,10 +176,16 @@ cover. Users may upload a photo instead (compressed, stored in Storage).
 - Icons: **Phosphor** (`phosphor_flutter`, MIT) regular/bold weights — closest to Atlys' rounded line icons.
   If the package fails the dependency check, use Material Symbols Rounded (built in).
 - No stock photos, no Atlys assets. Illustrations are code-drawn (covers, wallet, metal, dot matrix, loaders).
-- App icon: rounded-square indigo→lavender gradient with a white circle split into two offset halves (the
-  "split" mark); adaptive icon (foreground/background) + monochrome themed icon; generated with
-  `flutter_launcher_icons` from `assets/brand/icon.svg` (written in phase 02).
-- Splash: the mark on the welcome's top colour `heroTop` (light value, also in dark mode; S-286) (Android 12+ splash API via `flutter_native_splash`).
+- Logo (owner, 2026-11-29, S-510): two offset half-circles, the left one purple→blue and a little higher, the
+  right one blue→cyan and a little lower, each with a lighter highlight band — `assets/brand/logo.svg` (mark)
+  and `assets/brand/icon.svg` (app icon: the mark on a white rounded tile). In the app it is `BrandMark`
+  (`BrandMarkPainter`, same paths and gradients); where the mark sits on a tile it is the white app icon tile
+  with a hairline edge (S-511). One-colour uses (wallet watermark, themed icon, notification icon, S-514) use
+  the silhouette of the two halves.
+- App icon: adaptive icon (white background + the mark at 0.72 inside the safe zone, S-512) + monochrome
+  themed icon; PNGs rendered by `tool/brand/render_brand_test.dart`, mipmaps by `flutter_launcher_icons`.
+- Splash: the app icon tile on the welcome's top colour `heroTop` (light value, also in dark mode; S-286, S-513)
+  (Android 12+ splash API via `flutter_native_splash`).
 
 ## 9. Implementation rules
 
@@ -204,3 +210,23 @@ cover. Users may upload a photo instead (compressed, stored in Storage).
   a navy panel so the lime highlight keeps 3:1+.
 - Amendment (S-015): capsule-nav labels scale at most 1.15× (they must fit the active pill); everything else
   scales to 2.0×.
+
+## Amendments (R3-A, layout / type / accessibility on every phone size, 2026-11-28)
+
+- Amendment (S-442): extra type tokens `displayLarge` (Instrument Serif 42/44, −0.6: welcome headline,
+  celebration), `amountLarge` (Inter 26/30 700, tabular: stat tiles, code boxes), `labelCapsLarge` (13/16 700,
+  1.8: showpiece card headers, wallet), `input` (16/22 400: typed text). Error text is `bodySmall` w500 in
+  `oweText`. No literal `fontSize:` outside `lib/ui/theme/` (guard `type-scale-only`). Smallest text 11 sp.
+- Amendment (S-443): list amounts use `amount` (w700 in rows), never `title`; any amount drawn in another style
+  adds `AppText.tabularFigures`.
+- Amendment (S-445): `textSecondary` light is `#616F7F` (4.5:1 also on `chip`/`surfaceMuted`); avatar peach fg
+  `#A35A17`, mint fg `#347C34`; placeholders use `textSecondary`; `textTertiary` is for disabled and decorative
+  icons only. Every token pair in `contrastPairs` (now incl. bgSubtle/surfaceMuted/chip/primaryContainer) and every
+  avatar tint is tested; goldens check text against the colour actually behind it.
+- Amendment (S-444): `AppSpacing.maxContent` 560 (content column on tablets/open foldables, centred, backgrounds
+  full-bleed), `maxSheet` 640 (sheets), `maxNav` 520 (capsule nav); group grid 2 columns on phones, 3 when cards stay
+  ≥ 170 dp (≥ 220 at text ≥ 1.3). No two-pane layouts.
+- Amendment (S-446): `context.stackRows` (width / text scale < 250) decides when rows put the amount under the text;
+  pinned action bars stack below 320 dp per unit of text scale and clamp text to 1.5× on phones under 700 dp tall;
+  heroes use 20 dp gaps (not 32) under 700 dp and drop a tagline title there (`taglineTitle`, still a TalkBack header).
+- Amendment (S-447): the capsule nav's active label is shown only when it fits whole; otherwise icon only.

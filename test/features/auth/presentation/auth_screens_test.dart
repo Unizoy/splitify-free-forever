@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -11,12 +12,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:splitify/app/router.dart';
 import 'package:splitify/core/config/preferences.dart';
 import 'package:splitify/data/data_providers.dart';
+import 'package:splitify/data/local/sign_in_memory.dart';
 import 'package:splitify/data/repositories/auth_repository.dart';
 import 'package:splitify/data/repositories/profile_repository.dart';
 import 'package:splitify/features/account/presentation/profile_edit_screen.dart';
 import 'package:splitify/features/auth/application/auth_providers.dart';
+import 'package:splitify/features/auth/presentation/code_screen.dart' show CodeBoxes;
+import 'package:splitify/features/photos/application/photo_providers.dart';
+import 'package:splitify/domain/entities/prepared_image.dart';
 import 'package:splitify/l10n/app_localizations.dart';
-import 'package:splitify/ui/components/components.dart' show DotsPulse;
+import 'package:splitify/ui/components/components.dart' show Avatar, AvatarSize, DotsPulse;
 import 'package:splitify/ui/theme/theme.dart';
 
 import '../../../support/fakes.dart';
@@ -40,13 +45,27 @@ Future<_Harness> _pump(
   bool google = false,
   bool gate = false,
   Uint8List? photo,
+  Uint8List? profilePhoto,
   int codeLength = 6,
+  List<String> usedGoogle = const [],
 }) async {
   FlutterSecureStorage.setMockInitialValues({});
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
+  for (final email in usedGoogle) {
+    await SignInMemory(prefs).rememberGoogle(email);
+  }
   final auth = FakeAuthRepository(user: user);
-  final remote = FakeProfileRemote(sampleProfile);
+  const avatarPath = 'u1/avatar.jpg';
+  final remote = FakeProfileRemote(
+    profilePhoto == null ? sampleProfile : sampleProfile.copyWith(avatarPath: avatarPath),
+  );
+  File? avatarFile;
+  if (profilePhoto != null) {
+    final dir = Directory.systemTemp.createTempSync('avatar');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    avatarFile = File('${dir.path}/avatar.jpg')..writeAsBytesSync(profilePhoto);
+  }
   final db = testDb();
   addTearDown(db.close);
   tester.view.physicalSize = const Size(412 * 3, 915 * 3);
@@ -71,6 +90,9 @@ Future<_Harness> _pump(
         emailCodeLengthProvider.overrideWithValue(codeLength),
         e2ePasswordProvider.overrideWithValue('pw'),
         photoPickerProvider.overrideWithValue(() async => photo),
+        if (avatarFile != null)
+          storedPhotoProvider((bucket: MediaBuckets.avatars, path: avatarPath, thumb: false))
+              .overrideWith((ref) async => avatarFile!),
         ...emptyGroupsOverrides(),
       ],
       child: MaterialApp.router(
@@ -124,7 +146,13 @@ void main() {
     await tester.tap(find.text('Send code'));
     await _settle(tester);
     expect(find.text('Enter the 6-digit code'), findsOneWidget);
-    expect(find.textContaining('asha@splitify.test'), findsOneWidget);
+    // The address may break only after "@" and "." (zero-width spaces there, R3-A S-446).
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Text && (w.data ?? '').replaceAll('\u200B', '').contains('asha@splitify.test'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Resend code in 60\u00A0s'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('code-input')), '000000');
@@ -202,6 +230,113 @@ void main() {
     expect(find.text('Continue with Google'), findsOneWidget);
   });
 
+  testWidgets('S-500 a Google failure shows its own message, never a spinner left on', (
+    tester,
+  ) async {
+    final h = await _pump(tester, Routes.signIn, google: true);
+    Finder dots(String key) =>
+        find.descendant(of: find.byKey(Key(key)), matching: find.byType(DotsPulse));
+    Future<void> tapGoogle() async {
+      await tester.tap(find.byKey(const Key('sign-in-google')));
+      await _settle(tester);
+    }
+
+    const notSetUp =
+        "Google sign-in isn't set up for this version of the app. Use the email code instead.";
+    const other = "Couldn't sign in with Google. Try again or use the email code.";
+    h.auth.fail = const AuthFailure(AuthFailureCode.notConfigured);
+    await tapGoogle();
+    expect(find.text(notSetUp), findsOneWidget);
+    expect(dots('sign-in-google'), findsNothing);
+    expect(dots('sign-in-send'), findsNothing);
+    // Shown under the Google button, not as the email field's error.
+    expect(
+      tester.getTopLeft(find.text(notSetUp)).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('sign-in-email'))).dy),
+    );
+
+    h.auth.googleError = StateError('plugin');
+    await tapGoogle();
+    expect(find.text(other), findsOneWidget);
+    expect(dots('sign-in-google'), findsNothing);
+    expect(dots('sign-in-send'), findsNothing);
+
+    h.auth.fail = const AuthFailure(AuthFailureCode.offline);
+    await tapGoogle();
+    expect(find.textContaining("You're offline"), findsOneWidget);
+
+    h.auth.fail = const AuthFailure(AuthFailureCode.cancelled);
+    await tapGoogle();
+    expect(find.text(notSetUp), findsNothing);
+    expect(find.text(other), findsNothing);
+    expect(find.textContaining("You're offline"), findsNothing);
+    expect(h.auth.currentUser, isNull);
+    await tapGoogle();
+    expect(h.auth.currentUser?.email, 'g@splitify.test');
+  });
+
+  testWidgets('S-502 an email used with Google on this phone suggests Google above Send code', (
+    tester,
+  ) async {
+    final h = await _pump(tester, Routes.signIn, google: true, usedGoogle: ['asha@splitify.test']);
+    const hint = "You've used Google with this email. Continue with Google?";
+    expect(find.text(hint), findsNothing);
+    await tester.enterText(find.byType(TextField), 'ravi@splitify.test');
+    await tester.pump();
+    expect(find.text(hint), findsNothing);
+    await tester.enterText(find.byType(TextField), ' Asha@splitify.test');
+    await tester.pump();
+    expect(find.text(hint), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('sign-in-google-hint'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('sign-in-send'))).dy),
+    );
+    await tester.tap(find.byKey(const Key('sign-in-google-hint')));
+    await _settle(tester);
+    expect(h.auth.calls, ['google']);
+  });
+
+  testWidgets('S-503 email code into a Google-linked account: notice on the next page', (
+    tester,
+  ) async {
+    final h = await _pump(tester, Routes.signIn, gate: true);
+    h.auth.verifyProviders = const {'email', 'google'};
+    await tester.enterText(find.byType(TextField), 'asha@splitify.test');
+    await tester.tap(find.text('Send code'));
+    await _settle(tester);
+    await tester.enterText(find.byKey(const Key('code-input')), '123456');
+    await _settle(tester);
+    expect(find.text('What should friends call you?'), findsOneWidget);
+    expect(
+      find.text(
+        'This email is linked to your Google account — you can also use Continue with Google.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('S-501 tapping the code boxes after closing the keyboard opens it again', (
+    tester,
+  ) async {
+    await _pump(tester, '${Routes.signInCode}?email=asha%40splitify.test');
+    expect(tester.testTextInput.isVisible, isTrue, reason: 'autofocus opens the keyboard');
+    // The person closes the keyboard (back / hide key): the hidden field keeps its focus.
+    tester.testTextInput.hide();
+    final focus = tester.widget<TextField>(find.byKey(const Key('code-input'))).focusNode!;
+    expect(focus.hasFocus, isTrue);
+    await tester.tap(find.byType(CodeBoxes));
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+    // Without focus a tap focuses the field and opens the keyboard too.
+    focus.unfocus();
+    await tester.pump();
+    tester.testTextInput.hide();
+    await tester.tap(find.byType(CodeBoxes));
+    await tester.pump();
+    expect(focus.hasFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
   testWidgets('dev login deep link signs in e2e-a and opens groups (T4)', (tester) async {
     final h = await _pump(tester, '${Routes.devLogin}?user=e2e-a', dev: true, gate: true);
     await _settle(tester);
@@ -233,7 +368,7 @@ void main() {
     expect(find.text('Enter your name (up to 50 characters)'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('profile-name')).last, 'Asha R');
-    await tester.tap(find.text('Change photo'));
+    await tester.tap(find.byKey(const Key('profile-photo')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('profile-currency')));
     await _settle(tester);
@@ -253,6 +388,33 @@ void main() {
     expect(h.remote.profile?.displayName, 'Asha R');
     expect(h.remote.profile?.defaultCurrency, 'USD');
     expect(h.remote.uploads, hasLength(1));
+  });
+
+  // D-033 bug (reproduced before the fix): the saved profile photo never showed on the profile screen
+  // (only a photo picked in this visit did), so after saving it looked as if the photo was lost.
+  testWidgets('D-033 profile edit shows the saved photo', (tester) async {
+    await _pump(
+      tester,
+      Routes.profile,
+      user: const AuthUser(id: 'u1'),
+      profilePhoto: base64Decode(_png1x1),
+    );
+    await _settle(tester);
+    expect(tester.widget<Avatar>(find.byType(Avatar).first).image, isNotNull);
+  });
+
+  // Final QA (S-402): the Account tab's big avatar showed the initials even with a saved photo.
+  testWidgets('Account tab shows the saved profile photo', (tester) async {
+    await _pump(
+      tester,
+      Routes.account,
+      user: const AuthUser(id: 'u1'),
+      profilePhoto: base64Decode(_png1x1),
+    );
+    await _settle(tester);
+    final mine = find.byWidgetPredicate((w) => w is Avatar && w.size == AvatarSize.s96);
+    expect(mine, findsOneWidget);
+    expect(tester.widget<Avatar>(mine).image, isNotNull);
   });
 
   testWidgets('profile edit offline shows "Needs internet"', (tester) async {
@@ -290,22 +452,25 @@ void main() {
     expect(h.router.state.uri.path, Routes.welcome);
   });
 
-  testWidgets('settings sheet: profile rows, sign out confirm wipes and redirects', (tester) async {
-    final h = await _pump(tester, Routes.account, user: const AuthUser(id: 'u1'), gate: true);
-    await _settle(tester);
-    expect(find.text('Asha Rao'), findsOneWidget);
-    await tester.tap(find.byTooltip('Account settings'));
-    await _settle(tester);
-    expect(find.text('asha.rao@okaxis'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('settings-sign-out')));
-    await tester.tap(find.byKey(const Key('settings-sign-out')));
-    await _settle(tester);
-    expect(find.text('Sign out?'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('sign-out-confirm')));
-    await _settle(tester);
-    expect(h.auth.calls, contains('signOut'));
-    expect(h.router.state.uri.path, Routes.welcome);
-  });
+  testWidgets(
+    'settings list on Account (D-033): profile row, sign out confirm wipes and redirects',
+    (tester) async {
+      final h = await _pump(tester, Routes.account, user: const AuthUser(id: 'u1'), gate: true);
+      await _settle(tester);
+      expect(find.text('Asha Rao'), findsWidgets);
+      expect(find.byTooltip('Account settings'), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('settings-profile')));
+      expect(find.textContaining('asha.rao@okaxis'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('settings-sign-out')));
+      await tester.tap(find.byKey(const Key('settings-sign-out')));
+      await _settle(tester);
+      expect(find.text('Sign out?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('sign-out-confirm')));
+      await _settle(tester);
+      expect(h.auth.calls, contains('signOut'));
+      expect(h.router.state.uri.path, Routes.welcome);
+    },
+  );
 
   group('authRedirect (T3)', () {
     Uri u(String s) => Uri.parse(s);

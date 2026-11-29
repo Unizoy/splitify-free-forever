@@ -41,3 +41,34 @@ Current phase: _none in progress_ (05 + 06 leftovers finished 2026-11-22 on `pha
   Gates: format 0 changed, analyze 0 errors/warnings, guards OK, `flutter test` 3,261 passed (coverage 95.7 %, all
   floors met), debug APK built, `tool/build_release.ps1` 4 APKs (arm64 17.8 MB, universal 32.1 MB) with aapt2: no
   notification-listener / accessibility / overlay / SMS permission. No device run (not needed).
+- 2026-11-28, D-034 WP-A smart entry (`feat/d034-a-entry`, off `feat/simple-add-expense`, no PR): two-person
+  answers, Items split (+ tax/service/tip/discount in proportion), on-device receipt scan (ML Kit bundled Latin),
+  restore from the deleted expense page, focus after "With you and", category trend card, share to Splitify.
+  S-370..S-379. Gates: format/analyze/guards clean, 3,640 tests, coverage floors met, device e2e PASS (OCR 8/8).
+  arm64 split APK +~5.9 MB. [report](reports/d034-a.md)
+- 2026-11-28, D-034 WP-C groups (`feat/d034-c-groups`, off `feat/simple-add-expense`, WP-A + WP-B merged in, no PR):
+  who owes whom under the group's status pill, settled history folded, Groups filter, trip dates + settle-up
+  reminders (cron nudges), group notes (whiteboard), search from the group page. Migration 0026 applied on DEV,
+  Drift v10. S-390..S-398. Gates: format/analyze/guards clean, 3,979 tests (1 flake, WP-D's search test, green
+  alone), coverage floors met, pgTAP 260 + 040/041/050/110/130/190 green. Device e2e written but stopped for low
+  memory after install (done-with-blockers). [report](reports/d034-c.md)
+- 2026-11-28, D-034 final integration QA (`feat/simple-add-expense`, no PR): gates on the merged tree (format,
+  analyze, guards, 4,013 tests, coverage 95.5 %, pgTAP 28 files on DEV incl. new 0027, deno 53, debug APK), every
+  device test on the emulator (`.qa`, `--no-uninstall`) green, full screen walk light/dark/font 2.0, 8 leftovers +
+  5 defects fixed with tests, universal APK 45.8 → 39.2 MB. Migration 0027 applied on DEV. S-400..S-415.
+  [report](reports/final-qa-d034.md)
+- 2026-11-28, D-034 wave 2 W2-Y attachments, summaries and reliability (`feat/w2-attachments-reliability`, off
+  `feat/simple-add-expense`, no PR): several photos + PDFs per expense (0029, private `expense-files` bucket,
+  full size on tap, PdfRenderer viewer, offline upload queue, backup), monthly summary card + opt-in push (0030
+  cron), one push per batch settle-up (0030 fan-out), Crashlytics with opt-out and no personal data. Gates:
+  format, analyze (0 errors/warnings), guards, 4,164 tests in 4 chunks (coverage 95.3 %), pgTAP 280 47/47,
+  290 32/32 + regressions, deno 56, release arm64 +0.2 MB, device e2e `w2y_test` green. S-430..S-439.
+  [report](reports/w2y.md)
+- 2026-11-28, round 4 R4 robustness without the emulator (`feat/r4-robustness`, off `feat/simple-add-expense`, no PR):
+  sync stress suite (modelled server + file-backed phones, faults/kills/skew/nudge storms, 40 x 300 fuzz green),
+  money/input property and fuzz tests (82), attack suite 310 + seq-horizon 311, client security review. 17 bugs
+  fixed (lost edits after superseded/duplicate, seq/commit-order race in pulls (0031) and the bell, debug log
+  quoting rows, share-target file theft, Android backup, attachment overwrite, batch push replay, deep-link
+  crashes, text cut inside characters, CSV/receipt issues). Gates: format, analyze (0 errors/warnings), guards,
+  4,844 tests in 4 chunks (coverage 95.0 %), pgTAP 33 files / 1,221, advisors nothing new, deno 56. Migration 0031
+  applied on DEV. Device scenarios prepared (emulator down). S-460..S-479. [report](reports/r4-robustness.md)

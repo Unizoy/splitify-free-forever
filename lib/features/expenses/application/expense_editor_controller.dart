@@ -1,9 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:splitify/core/time/clock.dart';
 import 'package:splitify/core/money/currencies.dart';
 import 'package:splitify/core/money/scaled_input.dart';
+import 'package:splitify/core/money/split.dart';
+import 'package:splitify/core/time/clock.dart';
 import 'package:splitify/core/utils/uuid.dart';
 import 'package:splitify/data/data_providers.dart';
 import 'package:splitify/data/local/app_database.dart';
@@ -13,12 +14,15 @@ import 'package:splitify/domain/entities/prepared_image.dart';
 import 'package:splitify/domain/rules/category_suggester.dart';
 import 'package:splitify/domain/rules/default_split.dart';
 import 'package:splitify/domain/rules/expense_categories.dart';
-import 'package:splitify/features/auth/application/auth_providers.dart' show authRepositoryProvider;
+import 'package:splitify/features/attachments/application/attachment_providers.dart';
+import 'package:splitify/features/auth/application/auth_providers.dart'
+    show authRepositoryProvider, profileProvider;
 import 'package:splitify/features/currency/application/conversion_actions.dart'
     show savedFxOfExpense;
 import 'package:splitify/features/currency/domain/conversion.dart' show expenseFxAfterEdit;
 import 'package:splitify/features/expenses/application/category_providers.dart';
 import 'package:splitify/features/expenses/application/expense_draft.dart';
+import 'package:splitify/features/expenses/application/itemize_draft.dart';
 import 'package:splitify/features/expenses/application/receipt_draft.dart';
 import 'package:splitify/features/expenses/application/split_draft.dart';
 import 'package:splitify/features/recurring/application/recurring_providers.dart'
@@ -73,8 +77,10 @@ class ExpenseEditorController extends AsyncNotifier<ExpenseDraft> {
     if (args.expenseId != null && (saved == null || saved.deletedAt != null)) {
       throw const ExpenseNotFound();
     }
-    final groupId = saved?.groupId ?? args.groupId;
-    if (groupId == null) throw const ExpenseNotFound();
+    // The + opened the editor without a group (D-033): "With you and" picks it on this screen.
+    if (saved == null && args.groupId == null) return _unpicked();
+    final groupId = saved?.groupId ?? args.groupId!;
+    if (saved == null) return _newDraft(groupId);
     final group = await ref.read(groupsRepositoryProvider).watchOne(groupId).first;
     if (group == null) throw const ExpenseNotFound();
     final all = await expenses.watchAllMembers(groupId).first;
@@ -85,27 +91,6 @@ class ExpenseEditorController extends AsyncNotifier<ExpenseDraft> {
     final uid = ref.read(currentUserIdProvider);
     final meId = active.where((m) => uid != null && m.userId == uid).map((m) => m.id).firstOrNull;
     final activeIds = [for (final m in active) m.id];
-
-    if (saved == null) {
-      final currency = group.mainCurrency;
-      final preset = DefaultSplit.decode(group.defaultSplit)?.resolve(activeIds);
-      return ExpenseDraft(
-        groupId: groupId,
-        groupName: group.name,
-        currency: currency,
-        members: _people(active, meId),
-        split: SplitDraft.initial(activeIds, Currencies.exponentOf(currency), preset: preset),
-        date: ref.read(clockProvider).today(),
-        payerId: meId ?? activeIds.firstOrNull,
-        payers: const {},
-        category: ExpenseCategories.normalize(
-          await expenses.lastCategory(groupId) ?? ExpenseCategories.defaultKey,
-        ),
-        // Auto-category (D-028): typing the description may replace the group's last category.
-        categoryOrigin: CategoryOrigin.initial,
-        canRepeat: true,
-      );
-    }
 
     final shares = _ints(saved.shares);
     final payers = _ints(saved.payers);
@@ -118,15 +103,19 @@ class ExpenseEditorController extends AsyncNotifier<ExpenseDraft> {
     return ExpenseDraft(
       groupId: groupId,
       groupName: group.name,
+      groupType: group.type,
       expenseId: saved.id,
       currency: saved.currency,
       members: _people([...active, ...extra], meId),
-      split: SplitDraft.stored(
-        members: activeIds,
-        exponent: exponent,
-        kind: splitKindOf(saved.splitKind),
-        participants: shares.keys.toList(),
-        values: values,
+      split: _withItems(
+        SplitDraft.stored(
+          members: activeIds,
+          exponent: exponent,
+          kind: splitKindOf(saved.splitKind),
+          participants: shares.keys.toList(),
+          values: values,
+        ),
+        saved.splitValues,
       ),
       date: parseIsoDate(saved.date),
       payerId: payers.length == 1 ? payers.keys.first : null,
@@ -135,11 +124,78 @@ class ExpenseEditorController extends AsyncNotifier<ExpenseDraft> {
       description: saved.description,
       category: ExpenseCategories.normalize(saved.category),
       notes: saved.notes ?? '',
-      receipt: saved.receiptPath == null
-          ? const ReceiptDraft.none()
-          : ReceiptDraft.saved(saved.receiptPath!),
+      receipt: ReceiptDraft.saved(
+        saved.receiptPath,
+        attachments: await ref.read(attachmentsRepositoryProvider).forExpense(saved.id),
+      ),
       canRepeat: saved.source != 'recurring' && saved.kind == 'expense' && await _noTemplate(saved),
     );
+  }
+
+  /// A new expense in [groupId]: its people, you paid, the group's default split and last category.
+  Future<ExpenseDraft> _newDraft(String groupId) async {
+    final expenses = ref.read(expensesRepositoryProvider);
+    final group = await ref.read(groupsRepositoryProvider).watchOne(groupId).first;
+    if (group == null) throw const ExpenseNotFound();
+    final all = await expenses.watchAllMembers(groupId).first;
+    final active = [
+      for (final m in all)
+        if (m.deletedAt == null) m,
+    ];
+    final uid = ref.read(currentUserIdProvider);
+    final meId = active.where((m) => uid != null && m.userId == uid).map((m) => m.id).firstOrNull;
+    final activeIds = [for (final m in active) m.id];
+    final currency = group.mainCurrency.trim();
+    final stored = DefaultSplit.decode(group.defaultSplit);
+    final preset = stored?.resolve(activeIds);
+    return ExpenseDraft(
+      groupId: groupId,
+      groupName: group.name,
+      groupType: group.type,
+      currency: currency,
+      members: _people(active, meId),
+      split: SplitDraft.initial(activeIds, Currencies.exponentOf(currency), preset: preset),
+      date: ref.read(clockProvider).today(),
+      // The group's default payer (P-10) while they are still in it; else you.
+      payerId: stored?.payerIn(activeIds) ?? meId ?? activeIds.firstOrNull,
+      payers: const {},
+      category: ExpenseCategories.normalize(
+        await expenses.lastCategory(groupId) ?? ExpenseCategories.defaultKey,
+      ),
+      // Auto-category (D-028): typing the description may replace the group's last category.
+      categoryOrigin: CategoryOrigin.initial,
+      canRepeat: true,
+    );
+  }
+
+  /// A new expense with nobody picked yet (D-033): no people, the profile's currency; the description and
+  /// amount can be typed first, and Save points at "With you and".
+  ExpenseDraft _unpicked() {
+    final currency = (ref.read(profileProvider).value?.defaultCurrency ?? 'INR').trim();
+    return ExpenseDraft(
+      groupId: '',
+      groupName: '',
+      currency: currency,
+      members: const [],
+      split: SplitDraft.initial(const [], Currencies.exponentOf(currency)),
+      date: ref.read(clockProvider).today(),
+      payers: const {},
+      category: ExpenseCategories.defaultKey,
+      categoryOrigin: CategoryOrigin.initial,
+      canRepeat: true,
+    );
+  }
+
+  /// "With you and" picked [groupId] (D-033): the draft moves there and keeps what was typed (people,
+  /// payer and split are the new group's; the currency too unless [keepCurrency]). Only new expenses;
+  /// a saved expense or a template stays in its group.
+  Future<void> pickGroup(String groupId, {bool keepCurrency = false}) async {
+    final old = state.value;
+    if (old == null || old.isEdit || old.isTemplate || old.groupId == groupId) return;
+    final fresh = await _newDraft(groupId);
+    // Typing went on while the group loaded: carry the latest draft.
+    final now = state.value ?? old;
+    state = AsyncData(fresh.carriedFrom(now, keepCurrency: keepCurrency));
   }
 
   Future<bool> _noTemplate(LocalExpense e) async =>
@@ -177,14 +233,18 @@ class ExpenseEditorController extends AsyncNotifier<ExpenseDraft> {
     return ExpenseDraft(
       groupId: t.groupId,
       groupName: group.name,
+      groupType: group.type,
       currency: currency,
       members: _people([...active, ...extra], meId),
-      split: SplitDraft.stored(
-        members: [for (final m in active) m.id],
-        exponent: exponent,
-        kind: splitKindOf(f['split_kind'] as String? ?? 'equal'),
-        participants: shares.keys.toList(),
-        values: values,
+      split: _withItems(
+        SplitDraft.stored(
+          members: [for (final m in active) m.id],
+          exponent: exponent,
+          kind: splitKindOf(f['split_kind'] as String? ?? 'equal'),
+          participants: shares.keys.toList(),
+          values: values,
+        ),
+        f['split_values'],
       ),
       date: parseIsoDate(t.anchorDate),
       payerId: payers.length == 1 ? payers.keys.first : null,
@@ -207,7 +267,7 @@ class ExpenseEditorController extends AsyncNotifier<ExpenseDraft> {
   }
 
   /// Auto-category (D-028): the description's suggested category, while the user has not picked one in this
-  /// edit of a new expense. The editor calls it ~250 ms after typing stops and before leaving step 1.
+  /// edit of a new expense. The editor calls it ~250 ms after typing stops and before Save.
   void suggestCategory() {
     final d = state.value;
     if (d == null || !d.categoryFollowsDescription) return;
@@ -225,9 +285,9 @@ class ExpenseEditorController extends AsyncNotifier<ExpenseDraft> {
     await memory.learn(suggester.lessons(d.description, d.category, learned: memory.entries));
   }
 
-  /// Saves (offline first) and returns the expense id, or null when the draft is not valid. A new
-  /// receipt photo is queued for upload in the same transaction (#29); a removed or replaced photo
-  /// that never went up is forgotten.
+  /// Saves (offline first) and returns the expense id, or null when the draft is not valid. New photos and
+  /// PDFs are written and queued for upload in the expense's own transaction (W2-Y); a removed old receipt
+  /// photo that never went up is forgotten.
   Future<String?> save() async {
     final d = state.value;
     if (d == null || !d.canSave) return null;
@@ -238,16 +298,21 @@ class ExpenseEditorController extends AsyncNotifier<ExpenseDraft> {
     if (d.isEdit) row.addAll(await _fxAfterEdit(d, row));
     final id = d.expenseId ?? newId();
     final receipt = d.receipt;
-    final media = ref.read(mediaRepositoryProvider);
     final old = receipt.savedPath;
-    if (receipt.changed && old != null) await media.discardPending(MediaBuckets.receipts, old);
-    final picked = receipt.picked;
-    if (picked != null) {
-      await media.saveExpenseWithReceipt(d.groupId, id, row, picked);
-    } else {
-      if (receipt.removed) row['receipt_path'] = null;
-      await ref.read(expensesRepositoryProvider).save(d.groupId, row, id: id);
+    if (receipt.removed && old != null) {
+      await ref.read(mediaRepositoryProvider).discardPending(MediaBuckets.receipts, old);
+      row['receipt_path'] = null;
     }
+    await ref
+        .read(attachmentsRepositoryProvider)
+        .saveWithExpense(
+          groupId: d.groupId,
+          expenseId: id,
+          expenseRow: row,
+          added: receipt.added,
+          removedIds: receipt.removedIds,
+          firstPosition: receipt.nextPosition,
+        );
     // "Repeat" (#12): a template next to the expense, also through the outbox.
     final rule = d.canRepeat ? d.repeat.ruleFrom(d.date) : null;
     if (rule != null) {
@@ -293,6 +358,13 @@ class ExpenseEditorController extends AsyncNotifier<ExpenseDraft> {
   static List<EditorMember> _people(List<LocalMember> members, String? meId) => [
     for (final m in members) (id: m.id, name: m.displayName, isMe: m.id == meId),
   ];
+}
+
+/// An exact split saved by the Items editor reopens there (D-034 A2): its lines from `split_values`.
+SplitDraft _withItems(SplitDraft split, Object? splitValues) {
+  if (split.kind != SplitKind.exact) return split;
+  final items = ItemizeDraft.fromStored(splitValues, split.exponent, members: split.members);
+  return items == null ? split : split.withItems(items);
 }
 
 /// Member id → minor units of a template's JSON map; non-number entries (an imported expense's

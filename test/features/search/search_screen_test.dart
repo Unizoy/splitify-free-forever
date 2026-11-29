@@ -5,6 +5,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:splitify/core/config/preferences.dart';
 import 'package:splitify/data/data_providers.dart';
 import 'package:splitify/data/local/app_database.dart';
 import 'package:splitify/data/remote/remote_providers.dart';
@@ -14,7 +16,7 @@ import 'package:splitify/features/search/presentation/search_screen.dart';
 import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/theme/theme.dart';
 
-import '../../data/sync/sync_fakes.dart' show FakeRemoteApi;
+import '../../data/sync/sync_fakes.dart' show FakeRemoteApi, quietSyncEngine;
 import '../../support/fakes.dart' show FakeClock, testDb;
 import '../expenses/presentation/presentation_harness.dart' show settle, stubRoute, usePhone;
 
@@ -69,11 +71,16 @@ Future<void> _expense(
 
 Future<_Env> _seed(WidgetTester t) async {
   final db = testDb();
+  SharedPreferences.setMockInitialValues({});
+  final prefs = (await t.runAsync(SharedPreferences.getInstance))!;
   final container = ProviderContainer(
     retry: (_, _) => null,
     overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
       appDatabaseProvider.overrideWithValue(db),
       remoteApiProvider.overrideWithValue(FakeRemoteApi()),
+      // Final QA (S-408): no debounced sync may still read the database when the test closes it.
+      quietSyncEngine(),
       clockProvider.overrideWithValue(FakeClock(DateTime(2026, 11, 21, 10))),
       editor.currentUserIdProvider.overrideWithValue('u1'),
       groups.currentUserIdProvider.overrideWithValue('u1'),
@@ -255,7 +262,7 @@ void main() {
   testWidgets('starts on the "find any expense" state with the four filter chips', (t) async {
     await _pump(t);
     expect(find.byKey(const Key('search-start')), findsOneWidget);
-    expect(find.text('Find any expense'), findsOneWidget);
+    expect(find.text('Find anything'), findsOneWidget);
     for (final k in ['group', 'person', 'date', 'category']) {
       expect(find.byKey(Key('search-filter-$k')), findsOneWidget);
     }
@@ -272,7 +279,7 @@ void main() {
     await _pump(t);
     await _type(t, 'dinner');
     expect(find.byKey(const Key('search-results')), findsOneWidget);
-    expect(_count(t), '2 expenses');
+    expect(_count(t), '2 results');
     expect(find.text('Dinner at Thalassa'), findsOneWidget);
     expect(find.text('Dinner party snacks'), findsOneWidget);
     expect(find.text('Cab to airport'), findsNothing);
@@ -292,12 +299,12 @@ void main() {
   testWidgets('finds by a word prefix, by note text and by amount', (t) async {
     await _pump(t);
     await _type(t, 'thal');
-    expect(_count(t), '1 expense');
+    expect(_count(t), '1 result');
     expect(find.text('Dinner at Thalassa'), findsOneWidget);
 
     await _type(t, 'window');
     expect(find.text('Dinner at Thalassa'), findsOneWidget);
-    expect(_count(t), '1 expense');
+    expect(_count(t), '1 result');
 
     await _type(t, '1200');
     expect(find.text('Cab to airport'), findsOneWidget);
@@ -350,13 +357,13 @@ void main() {
     expect(find.byKey(Key('search-group-${env.flat}')), findsOneWidget);
     await _tap(t, 'search-group-${env.flat}', rounds: 6);
     expect(find.text('Flat'), findsWidgets);
-    expect(_count(t), '1 expense');
+    expect(_count(t), '1 result in Flat');
     expect(find.text('Dinner party snacks'), findsOneWidget);
     expect(find.byKey(const Key('search-clear-filters')), findsOneWidget);
 
     await _tap(t, 'search-filter-group');
     await _tap(t, 'search-group-any', rounds: 6);
-    expect(_count(t), '2 expenses');
+    expect(_count(t), '2 results');
     expect(find.byKey(const Key('search-clear-filters')), findsNothing);
   });
 
@@ -365,7 +372,7 @@ void main() {
     await _tap(t, 'search-filter-group');
     await _tap(t, 'search-group-${env.flat}', rounds: 6);
     expect(find.byKey(const Key('search-start')), findsNothing);
-    expect(_count(t), '2 expenses');
+    expect(_count(t), '2 results in Flat');
     expect(find.text('Rent'), findsOneWidget);
   });
 
@@ -373,7 +380,7 @@ void main() {
     await _pump(t, group: 'goa');
     expect(find.byKey(const Key('search-start')), findsNothing);
     expect(find.text('Goa trip'), findsOneWidget);
-    expect(_count(t), '3 expenses');
+    expect(_count(t), '3 results in Goa trip');
     expect(find.text('Rent'), findsNothing);
   });
 
@@ -387,7 +394,7 @@ void main() {
     expect(find.text('Mohit'), findsNothing);
     await _tap(t, 'search-person-m:${env.members['Kiran']}', rounds: 6);
     expect(find.text('Kiran'), findsOneWidget);
-    expect(_count(t), '2 expenses');
+    expect(_count(t), '2 results');
     expect(find.text('Rent'), findsOneWidget);
     expect(find.text('Dinner party snacks'), findsOneWidget);
   });
@@ -402,22 +409,22 @@ void main() {
       }
       await _tap(t, 'search-date-thisMonth', rounds: 6);
       expect(find.text('This month'), findsOneWidget);
-      expect(_count(t), '3 expenses');
+      expect(_count(t), '3 results');
       expect(find.text('Beach shack'), findsNothing);
 
       await _tap(t, 'search-filter-date');
       await _tap(t, 'search-date-lastMonth', rounds: 6);
       expect(find.text('Last month'), findsOneWidget);
-      expect(_count(t), '1 expense');
+      expect(_count(t), '1 result');
       expect(find.text('Beach shack'), findsOneWidget);
 
       await _tap(t, 'search-filter-date');
       await _tap(t, 'search-date-last3Months', rounds: 6);
-      expect(_count(t), '5 expenses');
+      expect(_count(t), '5 results');
 
       await _tap(t, 'search-filter-date');
       await _tap(t, 'search-date-thisYear', rounds: 6);
-      expect(_count(t), '5 expenses');
+      expect(_count(t), '5 results');
 
       await _tap(t, 'search-filter-date');
       await _tap(t, 'search-date-any', rounds: 6);
@@ -426,17 +433,20 @@ void main() {
     },
   );
 
-  testWidgets('a custom date range is picked on two calendars', (t) async {
+  testWidgets('D-033 a custom date range is picked in the same sheet: From, then To', (t) async {
     await _pump(t);
     await _tap(t, 'search-filter-date');
     await _tap(t, 'search-date-custom', rounds: 10);
     expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text('FROM'), findsOneWidget);
     await t.tap(find.text('5'));
     await _settleReal(t, 8);
+    expect(find.text('TO'), findsOneWidget);
+    expect(find.byKey(const Key('search-date-custom')), findsNothing);
     await t.tap(find.text('15'));
     await _settleReal(t, 6);
     expect(find.text('5\u00A0Nov – 15\u00A0Nov'), findsOneWidget);
-    expect(_count(t), '1 expense');
+    expect(_count(t), '1 result');
     expect(find.text('Cab to airport'), findsOneWidget);
   });
 
@@ -445,14 +455,14 @@ void main() {
     await _tap(t, 'search-filter-category');
     expect(find.byKey(const Key('search-category-any')), findsOneWidget);
     await _tap(t, 'search-category-food', rounds: 6);
-    expect(_count(t), '2 expenses');
+    expect(_count(t), '2 results');
     expect(find.text('Dinner at Thalassa'), findsOneWidget);
     expect(find.text('Dinner party snacks'), findsOneWidget);
     expect(find.byKey(const Key('search-clear-filters')), findsOneWidget);
 
     await _tap(t, 'search-filter-category');
     await _tap(t, 'search-category-travel', rounds: 6);
-    expect(_count(t), '2 expenses');
+    expect(_count(t), '2 results');
     expect(find.text('Cab to airport'), findsOneWidget);
     expect(find.text('Beach shack'), findsOneWidget);
 
@@ -466,14 +476,14 @@ void main() {
     await _type(t, 'dinner');
     await _tap(t, 'search-filter-category');
     await _tap(t, 'search-category-food', rounds: 6);
-    expect(_count(t), '2 expenses');
+    expect(_count(t), '2 results');
     await _tap(t, 'search-filter-date');
     await _tap(t, 'search-date-thisMonth', rounds: 6);
-    expect(_count(t), '1 expense');
+    expect(_count(t), '1 result');
     expect(find.text('Dinner at Thalassa'), findsOneWidget);
     // Clear filters keeps the typed text.
     await _tap(t, 'search-clear-filters');
-    expect(_count(t), '2 expenses');
+    expect(_count(t), '2 results');
     expect(t.widget<TextField>(find.byKey(const Key('search-field'))).controller!.text, 'dinner');
   });
 

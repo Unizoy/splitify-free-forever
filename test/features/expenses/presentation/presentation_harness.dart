@@ -51,21 +51,23 @@ class PushHost extends StatelessWidget {
   );
 }
 
-/// Opens the editor on [step] with [draft]; returns the controller handle.
+/// Opens the editor with [draft]; returns the controller handle.
 Future<EditorHandle> pumpEditor(
   WidgetTester tester,
   ExpenseDraft draft, {
-  EditorStep step = EditorStep.amount,
   ExpenseEditorArgs args = editArgs,
   List<Override> overrides = const [],
   FixedEditorController Function(ExpenseEditorArgs args, ExpenseDraft draft)? make,
+  Widget Function(ExpenseEditorArgs args)? build,
 }) async {
   usePhone(tester);
   await tester.pumpWidget(const SizedBox());
   final handle = EditorHandle();
-  final editor = args.expenseId == null
-      ? ExpenseEditorScreen(groupId: args.groupId, initialStep: step)
-      : ExpenseEditorScreen(expenseId: args.expenseId, initialStep: step);
+  final editor =
+      build?.call(args) ??
+      (args.expenseId == null
+          ? ExpenseEditorScreen(groupId: args.groupId)
+          : ExpenseEditorScreen(expenseId: args.expenseId));
   // [overrides] apply to the editor route only (the app scope already has the base overrides).
   final screen = overrides.isEmpty ? editor : ProviderScope(overrides: overrides, child: editor);
   await tester.pumpWidget(
@@ -110,6 +112,10 @@ Future<void> tapText(WidgetTester tester, String text) async {
 String footerText(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('split-footer'))).data!;
 
+/// The editor's app bar Save is enabled only while the draft can be saved (D-032).
+bool topSaveEnabled(WidgetTester tester) =>
+    tester.widget<TextButton>(find.byKey(const Key('expense-save-top'))).onPressed != null;
+
 bool buttonEnabled(WidgetTester tester, String key) =>
     tester.widget<PillButton>(find.byKey(Key(key))).onPressed != null;
 
@@ -117,10 +123,6 @@ Finder fieldIn(String key) =>
     find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(TextField));
 
 String? textOf(Finder f) => (f.evaluate().single.widget as Text).data;
-
-/// The StepHeader label of step [name].
-Finder stepLabel(String name) =>
-    find.descendant(of: find.byType(StepHeader), matching: find.text(name));
 
 /// Scrolls the first scrollable until [finder] is built and visible.
 Future<void> reveal(WidgetTester tester, Finder finder) async {
@@ -156,6 +158,15 @@ GoRoute stubRoute(String path) => GoRoute(
     body: Center(child: Text('at ${state.uri}', key: const Key('stub'))),
   ),
 );
+
+/// Opens the editor's one "Paid by · split" sheet (D-032).
+Future<void> openPaidSplit(WidgetTester tester) => tapKey(tester, 'split-summary');
+
+/// The text of the summary pill and its live line.
+String pillText(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const Key('split-summary-text'))).data!;
+String pillFooter(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const Key('split-summary-footer'))).data!;
 
 /// Taps a segment of the split-kind pill by its symbol (`=`, `1.23`, `%`, `1:2`, `±`).
 Future<void> tapKind(WidgetTester tester, String symbol) async {

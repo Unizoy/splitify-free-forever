@@ -1,12 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status-bar icon for notifications (white, Android tints it): the brand mark, two half coins split by a
-     vertical gap, the right half a little lower (S-234; the old diagonal cut read as a "blocked" sign). -->
+<!-- Status-bar icon for notifications (white, Android tints it): the brand mark's silhouette, two offset
+     half-circles (owner logo 2026-11-29, S-514; paths from assets/brand/logo.svg, centred and scaled to
+     a 20 dp live area). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M11.3,2.6 A8.2,8.2 0,0 0,11.3 19 Z M12.7,5 A8.2,8.2 0,0 1,12.7 21.4 Z" />
+    android:viewportWidth="541"
+    android:viewportHeight="541">
+    <group
+        android:translateX="-107.5"
+        android:translateY="-132">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M369,177 C258,178 166,265 166,374 C166,480 250,566 351,572 Q381,573 381,542 L381,189 Q381,177 369,177 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M407,238 C510,242 590,327 590,432 C590,536 512,622 407,627 Q396,628 396,617 L397,250 Q397,238 407,238 Z" />
+    </group>
 </vector>

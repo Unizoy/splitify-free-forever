@@ -61,6 +61,11 @@ abstract class NotificationsRemote {
     bool newest = false,
   });
 
+  /// In-app notifications created or read after [since] (server time), whatever their seq, oldest seq first
+  /// (at most [limit]): the bell re-reads this window because a row's seq comes from a transaction that
+  /// may commit after a higher seq was already read (R4, S-464).
+  Future<List<Map<String, Object?>>> changedSince(DateTime since, {int limit = 200});
+
   /// The saved settings row, or null when the person never changed anything.
   Future<Map<String, Object?>?> settings();
 
@@ -94,6 +99,9 @@ class UnconfiguredNotificationsRemote implements NotificationsRemote {
   }) => _offline();
 
   @override
+  Future<List<Map<String, Object?>>> changedSince(DateTime since, {int limit = 200}) => _offline();
+
+  @override
   Future<Map<String, Object?>?> settings() => _offline();
 
   @override
@@ -117,6 +125,7 @@ class UnconfiguredNotificationsRemote implements NotificationsRemote {
 }
 
 typedef NotificationsQuery = Future<List<Object?>> Function(int afterSeq, int limit, bool newest);
+typedef NotificationsSinceQuery = Future<List<Object?>> Function(String since, int limit);
 typedef SettingsQuery = Future<Object?> Function();
 typedef NotificationsRpc = Future<Object?> Function(String name, Map<String, Object?> params);
 
@@ -126,6 +135,7 @@ class SupabaseNotificationsRemote implements NotificationsRemote {
     required this.query,
     required this.settingsQuery,
     required this.rpc,
+    this.sinceQuery,
   });
 
   /// Wires the real client (thin glue, exercised on the device).
@@ -138,6 +148,13 @@ class SupabaseNotificationsRemote implements NotificationsRemote {
             .gt('seq', afterSeq)
             .order('seq', ascending: !newest)
             .limit(limit),
+        sinceQuery: (since, limit) => c
+            .from('notifications')
+            .select(columns)
+            .eq('inapp', true)
+            .or('created_at.gt."$since",read_at.gt."$since"')
+            .order('seq')
+            .limit(limit),
         settingsQuery: () =>
             c.from('notification_settings').select('kinds, muted_group_ids').maybeSingle(),
         rpc: (name, params) => c.rpc<Object?>(name, params: params),
@@ -147,6 +164,7 @@ class SupabaseNotificationsRemote implements NotificationsRemote {
       'id, group_id, activity_id, kind, type, title, body, data, read_at, created_at, seq';
 
   final NotificationsQuery query;
+  final NotificationsSinceQuery? sinceQuery;
   final SettingsQuery settingsQuery;
   final NotificationsRpc rpc;
 
@@ -159,6 +177,15 @@ class SupabaseNotificationsRemote implements NotificationsRemote {
     final rows = await query(afterSeq, limit, newest);
     return [for (final r in rows) (r! as Map).cast<String, Object?>()];
   });
+
+  @override
+  Future<List<Map<String, Object?>>> changedSince(DateTime since, {int limit = 200}) =>
+      _guard(() async {
+        final q = sinceQuery;
+        if (q == null) return const <Map<String, Object?>>[];
+        final rows = await q(since.toUtc().toIso8601String(), limit);
+        return [for (final r in rows) (r! as Map).cast<String, Object?>()];
+      });
 
   @override
   Future<Map<String, Object?>?> settings() => _guard(() async {

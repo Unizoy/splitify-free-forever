@@ -42,7 +42,14 @@ class OverlapBanner extends StatelessWidget {
               children: [
                 Text(line1, style: context.text.body.copyWith(color: fg.withValues(alpha: 0.9))),
                 const SizedBox(height: 2),
-                Text(line2, style: context.text.title.w(700).copyWith(color: fg, fontSize: 20)),
+                // Usually an amount: tabular figures like every amount (S-443).
+                Text(
+                  line2,
+                  style: context.text.headline.copyWith(
+                    color: fg,
+                    fontFeatures: AppText.tabularFigures,
+                  ),
+                ),
               ],
             ),
           ),

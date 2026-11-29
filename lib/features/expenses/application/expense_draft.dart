@@ -5,6 +5,7 @@ import 'package:splitify/core/money/scaled_input.dart';
 import 'package:splitify/core/money/split.dart';
 import 'package:splitify/features/expenses/application/receipt_draft.dart';
 import 'package:splitify/features/expenses/application/split_draft.dart';
+import 'package:splitify/features/expenses/application/two_person.dart';
 import 'package:splitify/features/recurring/application/repeat_draft.dart';
 
 /// A member as the editor shows it.
@@ -16,6 +17,11 @@ const maxNotes = 1000;
 
 /// Why the description cannot be saved.
 enum DescriptionProblem { missing, tooLong }
+
+/// What still stops Save, in the order the one-screen editor (D-032) points at it: who it is with (D-033,
+/// opened from the + without a group), the description and amount fields (top to bottom), then the
+/// "Paid by · split" sheet, notes and repeat.
+enum EditorProblem { group, description, amount, paidSplit, notes, repeat }
 
 /// Where the draft's category came from (auto-category, D-028).
 enum CategoryOrigin {
@@ -68,6 +74,7 @@ final class ExpenseDraft {
     required this.date,
     required this.payers,
     this.expenseId,
+    this.groupType = 'other',
     this.payerId,
     this.payerText,
     this.amountText = '',
@@ -80,10 +87,14 @@ final class ExpenseDraft {
     this.repeat = RepeatDraft.never,
     this.canRepeat = false,
     this.templateId,
+    this.answer,
   }) : baseCategory = baseCategory ?? category;
 
   final String groupId;
   final String groupName;
+
+  /// The group's `type`; `direct` is the hidden two-person group of a friend expense (#2).
+  final String groupType;
 
   /// Null for a new expense.
   final String? expenseId;
@@ -128,7 +139,21 @@ final class ExpenseDraft {
   /// expense; [date] is then the template's first date and only the repeat can change it.
   final String? templateId;
 
+  /// The two-person answer picked in this edit (D-034 A1); "owed the full amount" follows the amount.
+  /// Cleared by any other payer or split change.
+  final TwoPersonAnswer? answer;
+
   bool get isEdit => expenseId != null;
+
+  /// A group (or friend) is chosen. A new expense started from the + without one has none yet (D-033):
+  /// no people, so nothing can be split until "With you and" picks one.
+  bool get hasGroup => groupId.isNotEmpty;
+
+  /// A friend expense: the editor names the friend instead of the group.
+  bool get isDirect => groupType == 'direct';
+
+  /// The other person of a friend expense (null in a normal group).
+  EditorMember? get friend => isDirect ? members.where((m) => !m.isMe).firstOrNull : null;
 
   /// Typing the description may still change the category (a new expense whose category was not picked).
   bool get categoryFollowsDescription =>
@@ -221,15 +246,21 @@ final class ExpenseDraft {
   /// True when the payers are consistent with the total.
   bool get payersOk => payersCheck is PayersReady;
 
-  /// Amount + description set: the fast-path Save on step 1 is offered.
-  bool get fastPathReady => total != null && descriptionProblem == null;
+  /// The amount is missing (as opposed to typed but not valid, which [amount] explains).
+  bool get amountMissing => amount is AmountEmpty;
 
-  bool get canSave =>
-      fastPathReady &&
-      notes.trim().length <= maxNotes &&
-      payersOk &&
-      splitCheck is SplitReady &&
-      !repeatProblem;
+  /// The first thing that stops Save, or null when the draft can be saved.
+  EditorProblem? get firstProblem {
+    if (!hasGroup) return EditorProblem.group;
+    if (descriptionProblem != null) return EditorProblem.description;
+    if (total == null) return EditorProblem.amount;
+    if (!payersOk || splitCheck is! SplitReady) return EditorProblem.paidSplit;
+    if (notes.trim().length > maxNotes) return EditorProblem.notes;
+    if (repeatProblem) return EditorProblem.repeat;
+    return null;
+  }
+
+  bool get canSave => firstProblem == null;
 
   EditorMember? member(String id) {
     for (final m in members) {
@@ -259,7 +290,7 @@ final class ExpenseDraft {
       'payers': paid.paid,
       'shares': check.shares,
       'split_kind': split.kind.name,
-      'split_values': split.storedValues,
+      'split_values': split.storedSplitValues,
     };
   }
 
@@ -277,6 +308,7 @@ final class ExpenseDraft {
   ExpenseDraft withCurrency(String code) => ExpenseDraft(
     groupId: groupId,
     groupName: groupName,
+    groupType: groupType,
     expenseId: expenseId,
     currency: code,
     members: members,
@@ -295,7 +327,37 @@ final class ExpenseDraft {
     repeat: repeat,
     canRepeat: canRepeat,
     templateId: templateId,
-  );
+    answer: answer,
+  ).reapplyAnswer();
+
+  /// This new draft for another group (D-033 "With you and" picker), keeping what was typed in [old]:
+  /// description, amount, date, notes, receipt, repeat and a picked or suggested category. People, payer
+  /// and split come from this group; the currency too, unless [keepCurrency] (the user chose one).
+  ExpenseDraft carriedFrom(ExpenseDraft old, {required bool keepCurrency}) {
+    final base = keepCurrency && old.currency != currency ? withCurrency(old.currency) : this;
+    final keepCategory =
+        old.categoryOrigin == CategoryOrigin.manual || old.categoryOrigin == CategoryOrigin.auto;
+    return ExpenseDraft(
+      groupId: base.groupId,
+      groupName: base.groupName,
+      groupType: base.groupType,
+      currency: base.currency,
+      members: base.members,
+      split: base.split,
+      date: old.date,
+      payerId: base.payerId,
+      payers: base.payers,
+      amountText: old.amountText,
+      description: old.description,
+      category: keepCategory ? old.category : base.category,
+      categoryOrigin: keepCategory ? old.categoryOrigin : base.categoryOrigin,
+      baseCategory: base.baseCategory,
+      notes: old.notes,
+      receipt: old.receipt,
+      repeat: old.repeat,
+      canRepeat: base.canRepeat,
+    );
+  }
 
   /// The user picked [key] in the category picker: it sticks for this edit (and is learned on save).
   ExpenseDraft pickCategory(String key) =>
@@ -316,15 +378,28 @@ final class ExpenseDraft {
   }
 
   /// One payer for the whole amount.
-  ExpenseDraft withSinglePayer(String id) => _copy(payerId: id, payerText: payerText);
+  ExpenseDraft withSinglePayer(String id) =>
+      _copy(payerId: id, payerText: payerText, clearAnswer: true);
 
   /// "Multiple people": per-person amounts (saved or earlier typed ones are kept).
-  ExpenseDraft withMultiplePayers() => _copy(payerId: null, payerText: payerInputs);
+  ExpenseDraft withMultiplePayers() =>
+      _copy(payerId: null, payerText: payerInputs, clearAnswer: true);
 
   /// Typed amount of [memberId] under "Multiple people".
-  ExpenseDraft withPayerText(String memberId, String text) =>
-      _copy(payerId: null, payerText: Map.unmodifiable({...payerInputs, memberId: text}));
+  ExpenseDraft withPayerText(String memberId, String text) => _copy(
+    payerId: null,
+    payerText: Map.unmodifiable({...payerInputs, memberId: text}),
+    clearAnswer: true,
+  );
 
+  /// A two-person answer's payer and split (D-034 A1, [TwoPersonDraft.withAnswer]).
+  ExpenseDraft answered({
+    required String payerId,
+    required SplitDraft split,
+    required TwoPersonAnswer answer,
+  }) => _copy(payerId: payerId, payerText: null, split: split, answer: answer);
+
+  /// Changes fields; a new payer or split ends a two-person answer, a new amount re-applies it.
   ExpenseDraft copyWith({
     String? amountText,
     String? description,
@@ -334,17 +409,21 @@ final class ExpenseDraft {
     DateTime? date,
     String? notes,
     ReceiptDraft? receipt,
-  }) => _copy(
-    payerId: payerId ?? this.payerId,
-    payerText: payerText,
-    amountText: amountText,
-    description: description,
-    split: split,
-    category: category,
-    date: date,
-    notes: notes,
-    receipt: receipt,
-  );
+  }) {
+    final next = _copy(
+      payerId: payerId ?? this.payerId,
+      payerText: payerText,
+      amountText: amountText,
+      description: description,
+      split: split,
+      category: category,
+      date: date,
+      notes: notes,
+      receipt: receipt,
+      clearAnswer: payerId != null || split != null,
+    );
+    return amountText != null && amountText != this.amountText ? next.reapplyAnswer() : next;
+  }
 
   ExpenseDraft _copy({
     required String? payerId,
@@ -358,9 +437,12 @@ final class ExpenseDraft {
     ReceiptDraft? receipt,
     RepeatDraft? repeat,
     CategoryOrigin? origin,
+    TwoPersonAnswer? answer,
+    bool clearAnswer = false,
   }) => ExpenseDraft(
     groupId: groupId,
     groupName: groupName,
+    groupType: groupType,
     expenseId: expenseId,
     currency: currency,
     members: members,
@@ -379,6 +461,7 @@ final class ExpenseDraft {
     repeat: repeat ?? this.repeat,
     canRepeat: canRepeat,
     templateId: templateId,
+    answer: answer ?? (clearAnswer ? null : this.answer),
   );
 }
 

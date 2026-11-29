@@ -92,9 +92,9 @@ class WalletCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               statusLabel.toUpperCase(),
-                              style: context.text.labelCaps.copyWith(
+                              style: context.text.labelCapsLarge.copyWith(
                                 color: c.onMoney,
-                                fontSize: 13,
+                                letterSpacing: 1.4,
                               ),
                             ),
                           ),
@@ -139,7 +139,8 @@ class _GoldCard extends StatelessWidget {
           AppSpacing.s6,
           AppSpacing.s5,
           AppSpacing.s5,
-          WalletCard._hidden + AppSpacing.s4,
+          // Clear of the sleeve's raised ears too: at 480 dp they covered the "₹" (R3-A, S-446).
+          WalletCard._hidden + WalletCard._ear + AppSpacing.s1,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,9 +150,8 @@ class _GoldCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     brandLabel,
-                    style: context.text.labelCaps.copyWith(
+                    style: context.text.labelCapsLarge.copyWith(
                       color: c.onGold,
-                      fontSize: 14,
                       letterSpacing: 2.4,
                     ),
                   ),
@@ -238,7 +238,7 @@ class _GoldPainter extends CustomPainter {
     canvas
       ..save()
       ..translate(size.width * 0.62 - markSize.width / 2, size.height * 0.02);
-    BrandMarkPainter(color: ink.withValues(alpha: 0.12)).paint(canvas, markSize);
+    BrandMarkPainter(color: ink.withValues(alpha: 0.12), markScale: 0.85).paint(canvas, markSize);
     canvas.restore();
   }
 

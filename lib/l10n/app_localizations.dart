@@ -824,6 +824,78 @@ abstract class AppLocalizations {
   /// **'Create group'**
   String get createGroupButton;
 
+  /// No description provided for @groupFormCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Group cover'**
+  String get groupFormCover;
+
+  /// No description provided for @groupFormCoverChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo'**
+  String get groupFormCoverChoose;
+
+  /// No description provided for @groupFormPeopleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add people'**
+  String get groupFormPeopleLabel;
+
+  /// No description provided for @groupFormPeopleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name, then Add'**
+  String get groupFormPeopleHint;
+
+  /// No description provided for @groupFormAddPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get groupFormAddPerson;
+
+  /// No description provided for @groupFormPeopleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'They don\'t need the app. They can join later with the invite link and claim their spot.'**
+  String get groupFormPeopleNote;
+
+  /// No description provided for @groupFormRemovePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String groupFormRemovePerson(String name);
+
+  /// No description provided for @groupFormInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite with a link or QR'**
+  String get groupFormInvite;
+
+  /// No description provided for @groupFormInviteNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves the group, then shows its link'**
+  String get groupFormInviteNew;
+
+  /// No description provided for @groupFormDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this group?'**
+  String get groupFormDiscardTitle;
+
+  /// No description provided for @groupFormDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The name and people you typed will be lost.'**
+  String get groupFormDiscardBody;
+
+  /// No description provided for @groupFormDiscardEditBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The group stays as it was last saved.'**
+  String get groupFormDiscardEditBody;
+
   /// No description provided for @groupSaved.
   ///
   /// In en, this message translates to:
@@ -931,6 +1003,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Group settings'**
   String get groupSettingsTitle;
+
+  /// No description provided for @settingsAddPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Add people to group'**
+  String get settingsAddPeople;
+
+  /// No description provided for @settingsInviteLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite via link or QR'**
+  String get settingsInviteLink;
+
+  /// No description provided for @settingsSectionSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsSectionSettings;
+
+  /// No description provided for @settingsSectionData.
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get settingsSectionData;
+
+  /// No description provided for @settingsGroupCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} · {currency}'**
+  String settingsGroupCaption(String type, String currency);
 
   /// No description provided for @membersSection.
   ///
@@ -1196,6 +1298,24 @@ abstract class AppLocalizations {
   /// **'Copy code'**
   String get copyCode;
 
+  /// No description provided for @inviteLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link'**
+  String get inviteLinkLabel;
+
+  /// No description provided for @copyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get copyLink;
+
+  /// No description provided for @linkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get linkCopied;
+
   /// No description provided for @codeCopied.
   ///
   /// In en, this message translates to:
@@ -1247,7 +1367,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Type the invite code or scan the QR a friend shows you.'**
+  /// **'Paste or type the invite code, or scan the QR a friend shows you.'**
   String get joinSubtitle;
 
   /// No description provided for @enterCode.
@@ -1351,6 +1471,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use another code'**
   String get joinOtherCode;
+
+  /// No description provided for @joinPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get joinPaste;
+
+  /// No description provided for @joinPasteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no invite code to paste'**
+  String get joinPasteEmpty;
 
   /// No description provided for @joinScanTitle.
   ///
@@ -1549,6 +1681,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'They don\'t need the app. Invite them later to claim their spot.'**
   String get addFriendNewHint;
+
+  /// No description provided for @addFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Add friend'**
+  String get addFriend;
+
+  /// No description provided for @addFriendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a friend'**
+  String get addFriendTitle;
+
+  /// No description provided for @addFriendInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add and invite with a link'**
+  String get addFriendInvite;
+
+  /// No description provided for @addFriendAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added'**
+  String addFriendAdded(String name);
+
+  /// No description provided for @friendRemindPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind {name}'**
+  String friendRemindPick(String name);
+
+  /// No description provided for @remindAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind'**
+  String get remindAction;
 
   /// No description provided for @addFriendNoFriends.
   ///
@@ -2474,6 +2642,210 @@ abstract class AppLocalizations {
   /// **'you received'**
   String get payYouReceived;
 
+  /// No description provided for @moneyInLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get moneyInLabel;
+
+  /// No description provided for @settleRecordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a payment'**
+  String get settleRecordTitle;
+
+  /// No description provided for @settleRecordCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Record cash payment'**
+  String get settleRecordCash;
+
+  /// No description provided for @settleRecordUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Record UPI payment'**
+  String get settleRecordUpi;
+
+  /// No description provided for @settleRecordBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Record bank payment'**
+  String get settleRecordBank;
+
+  /// No description provided for @settlePayUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay via UPI'**
+  String get settlePayUpi;
+
+  /// No description provided for @settleMethodTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How was it paid?'**
+  String get settleMethodTitle;
+
+  /// No description provided for @settleToolMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Method: {method}'**
+  String settleToolMethod(String method);
+
+  /// No description provided for @settleToolNoteAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Note added'**
+  String get settleToolNoteAdded;
+
+  /// No description provided for @settleSummaryOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'{owed} owed'**
+  String settleSummaryOwed(String owed);
+
+  /// No description provided for @settleSummaryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Settles all of {owed}'**
+  String settleSummaryAll(String owed);
+
+  /// No description provided for @settleSummaryPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of the {owed} owed'**
+  String settleSummaryPart(String owed);
+
+  /// No description provided for @settleSummaryLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} left after this'**
+  String settleSummaryLeft(String left);
+
+  /// No description provided for @settleSummaryOver.
+  ///
+  /// In en, this message translates to:
+  /// **'More than the {owed} owed'**
+  String settleSummaryOver(String owed);
+
+  /// No description provided for @settleSummaryExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'{extra} more than owed'**
+  String settleSummaryExtra(String extra);
+
+  /// No description provided for @settleNothingOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing owed right now'**
+  String get settleNothingOwed;
+
+  /// No description provided for @settleNothingOwedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'You can still record a payment.'**
+  String get settleNothingOwedSub;
+
+  /// No description provided for @settleDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this payment?'**
+  String get settleDiscardTitle;
+
+  /// No description provided for @settleDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount and note you typed will be lost.'**
+  String get settleDiscardBody;
+
+  /// No description provided for @settleDiscardEditBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment stays as it was last saved.'**
+  String get settleDiscardEditBody;
+
+  /// No description provided for @settlePickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a balance to settle.'**
+  String get settlePickHint;
+
+  /// No description provided for @settlePickYouOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'you owe {amount}'**
+  String settlePickYouOwe(String amount);
+
+  /// No description provided for @settlePickOwesYou.
+  ///
+  /// In en, this message translates to:
+  /// **'owes you {amount}'**
+  String settlePickOwesYou(String amount);
+
+  /// No description provided for @settlePickOwes.
+  ///
+  /// In en, this message translates to:
+  /// **'owes {name} {amount}'**
+  String settlePickOwes(String name, String amount);
+
+  /// No description provided for @loanDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this loan?'**
+  String get loanDiscardTitle;
+
+  /// No description provided for @loanDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount you typed will be lost.'**
+  String get loanDiscardBody;
+
+  /// No description provided for @loanDiscardEditBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The loan stays as it was last saved.'**
+  String get loanDiscardEditBody;
+
+  /// No description provided for @loanWhoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who lent whom?'**
+  String get loanWhoTitle;
+
+  /// No description provided for @loanWhoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Change who lent and who borrowed'**
+  String get loanWhoHint;
+
+  /// No description provided for @loanPillLent.
+  ///
+  /// In en, this message translates to:
+  /// **'You lent {name}'**
+  String loanPillLent(String name);
+
+  /// No description provided for @loanPillBorrowed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} lent you'**
+  String loanPillBorrowed(String name);
+
+  /// No description provided for @loanPillOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'{lender} lent {borrower}'**
+  String loanPillOthers(String lender, String borrower);
+
+  /// No description provided for @loanPillNoAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the amount'**
+  String get loanPillNoAmount;
+
+  /// No description provided for @loanResultOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'{borrower} will owe {lender} {amount}'**
+  String loanResultOthers(String borrower, String lender, String amount);
+
   /// No description provided for @actFilterAll.
   ///
   /// In en, this message translates to:
@@ -2774,6 +3146,18 @@ abstract class AppLocalizations {
   /// **'Account settings'**
   String get accountSettings;
 
+  /// No description provided for @settingsNoUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'No UPI ID yet'**
+  String get settingsNoUpi;
+
+  /// No description provided for @settingsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get settingsEdit;
+
   /// No description provided for @walletBrand.
   ///
   /// In en, this message translates to:
@@ -2821,12 +3205,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'People you\nsplit with'**
   String get statPeople;
-
-  /// No description provided for @statExpenses.
-  ///
-  /// In en, this message translates to:
-  /// **'Expenses\nadded'**
-  String get statExpenses;
 
   /// No description provided for @preferences.
   ///
@@ -2990,36 +3368,6 @@ abstract class AppLocalizations {
   /// **'Syncing…'**
   String get syncing;
 
-  /// No description provided for @stepAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'Amount'**
-  String get stepAmount;
-
-  /// No description provided for @stepPaidBy.
-  ///
-  /// In en, this message translates to:
-  /// **'Paid by'**
-  String get stepPaidBy;
-
-  /// No description provided for @stepSplit.
-  ///
-  /// In en, this message translates to:
-  /// **'Split'**
-  String get stepSplit;
-
-  /// No description provided for @stepDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'Details'**
-  String get stepDetails;
-
-  /// No description provided for @stepReview.
-  ///
-  /// In en, this message translates to:
-  /// **'Review'**
-  String get stepReview;
-
   /// No description provided for @stepDone.
   ///
   /// In en, this message translates to:
@@ -3031,24 +3379,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{label}, current step'**
   String stepCurrent(String label);
-
-  /// No description provided for @expEditPill.
-  ///
-  /// In en, this message translates to:
-  /// **'Editing · {group}'**
-  String expEditPill(String group);
-
-  /// No description provided for @expOfflinePill.
-  ///
-  /// In en, this message translates to:
-  /// **'{group} · saved offline'**
-  String expOfflinePill(String group);
-
-  /// No description provided for @expAmountQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'How much was it?'**
-  String get expAmountQuestion;
 
   /// No description provided for @expDescriptionLabel.
   ///
@@ -3065,7 +3395,7 @@ abstract class AppLocalizations {
   /// No description provided for @expDescriptionMissing.
   ///
   /// In en, this message translates to:
-  /// **'Add a short description'**
+  /// **'Add a description'**
   String get expDescriptionMissing;
 
   /// No description provided for @expDescriptionTooLong.
@@ -3073,6 +3403,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use up to 120 characters'**
   String get expDescriptionTooLong;
+
+  /// No description provided for @expAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense'**
+  String get expAddTitle;
+
+  /// No description provided for @expWithLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'With you and'**
+  String get expWithLabel;
+
+  /// No description provided for @expWithChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose group or friend'**
+  String get expWithChoose;
+
+  /// No description provided for @expWithChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change group or friend'**
+  String get expWithChange;
+
+  /// No description provided for @expWithMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who this is with'**
+  String get expWithMissing;
+
+  /// No description provided for @expWithChooseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a group or friend first'**
+  String get expWithChooseFirst;
+
+  /// No description provided for @expWithPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'With you and…'**
+  String get expWithPickTitle;
+
+  /// No description provided for @expWithSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search groups and friends'**
+  String get expWithSearchHint;
+
+  /// No description provided for @expWithRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get expWithRecent;
+
+  /// No description provided for @expWithGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups and friends'**
+  String get expWithGroups;
+
+  /// No description provided for @expWithFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'More friends'**
+  String get expWithFriends;
+
+  /// No description provided for @expWithFriendLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend'**
+  String get expWithFriendLabel;
+
+  /// No description provided for @expWithAddFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Add “{name}” as a friend'**
+  String expWithAddFriend(String name);
+
+  /// No description provided for @expWithAddFriendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No account needed; they can join later'**
+  String get expWithAddFriendHint;
+
+  /// No description provided for @expWithNothingYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups or friends yet. Type a name to add a friend.'**
+  String get expWithNothingYet;
+
+  /// No description provided for @expAmountMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount'**
+  String get expAmountMissing;
+
+  /// No description provided for @expPaidSplitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by and split'**
+  String get expPaidSplitTitle;
+
+  /// No description provided for @expPaidSplitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Change who paid and how it\'s split'**
+  String get expPaidSplitHint;
+
+  /// No description provided for @expPillPaidBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by {name}'**
+  String expPillPaidBy(String name);
+
+  /// No description provided for @expPillPeoplePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Several people paid} =1{1 person paid} other{{count} people paid}}'**
+  String expPillPeoplePaid(int count);
+
+  /// No description provided for @expPillSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{paid} · {how}'**
+  String expPillSummary(String paid, String how);
+
+  /// No description provided for @expPillSplitEqual.
+  ///
+  /// In en, this message translates to:
+  /// **'split equally'**
+  String get expPillSplitEqual;
+
+  /// No description provided for @expPillSplitExact.
+  ///
+  /// In en, this message translates to:
+  /// **'split exactly'**
+  String get expPillSplitExact;
+
+  /// No description provided for @expPillSplitPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'split by percentages'**
+  String get expPillSplitPercent;
+
+  /// No description provided for @expPillSplitShares.
+  ///
+  /// In en, this message translates to:
+  /// **'split by shares'**
+  String get expPillSplitShares;
+
+  /// No description provided for @expPillSplitAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'split with adjustments'**
+  String get expPillSplitAdjust;
+
+  /// No description provided for @expSplitSectionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get expSplitSectionLabel;
+
+  /// No description provided for @expDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this expense?'**
+  String get expDiscardTitle;
+
+  /// No description provided for @expDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount and details you typed will be lost.'**
+  String get expDiscardBody;
+
+  /// No description provided for @expDiscardEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get expDiscardEditTitle;
+
+  /// No description provided for @expDiscardEditBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The expense stays as it was last saved.'**
+  String get expDiscardEditBody;
+
+  /// No description provided for @expToolDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date: {date}'**
+  String expToolDate(String date);
+
+  /// No description provided for @expToolFirstDate.
+  ///
+  /// In en, this message translates to:
+  /// **'First date: {date}'**
+  String expToolFirstDate(String date);
+
+  /// No description provided for @expToolNotesAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes added'**
+  String get expToolNotesAdded;
+
+  /// No description provided for @expToolReceiptAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt added'**
+  String get expToolReceiptAdded;
+
+  /// No description provided for @expCategoryPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a category'**
+  String get expCategoryPick;
 
   /// No description provided for @expCurrencyLabel.
   ///
@@ -3368,12 +3914,6 @@ abstract class AppLocalizations {
   /// **'Check the amount'**
   String get expAmountErrorInvalid;
 
-  /// No description provided for @expAmountEquals.
-  ///
-  /// In en, this message translates to:
-  /// **'= {amount}'**
-  String expAmountEquals(String amount);
-
   /// No description provided for @expKeyDelete.
   ///
   /// In en, this message translates to:
@@ -3410,12 +3950,6 @@ abstract class AppLocalizations {
   /// **'Decimal point'**
   String get expKeyDot;
 
-  /// No description provided for @expNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Next'**
-  String get expNext;
-
   /// No description provided for @expSave.
   ///
   /// In en, this message translates to:
@@ -3434,23 +3968,11 @@ abstract class AppLocalizations {
   /// **'Expense saved'**
   String get expSaved;
 
-  /// No description provided for @expPaidByQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'Who paid?'**
-  String get expPaidByQuestion;
-
   /// No description provided for @expMultiplePeople.
   ///
   /// In en, this message translates to:
   /// **'Multiple people'**
   String get expMultiplePeople;
-
-  /// No description provided for @expSplitQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'How should it be split?'**
-  String get expSplitQuestion;
 
   /// No description provided for @expSplitEqual.
   ///
@@ -3662,12 +4184,6 @@ abstract class AppLocalizations {
   /// **'This split doesn\'t add up yet'**
   String get expErrGeneric;
 
-  /// No description provided for @expDetailsQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'A few details'**
-  String get expDetailsQuestion;
-
   /// No description provided for @expCategoryLabel.
   ///
   /// In en, this message translates to:
@@ -3746,60 +4262,6 @@ abstract class AppLocalizations {
   /// **'Next month'**
   String get expNextMonth;
 
-  /// No description provided for @expReviewQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'All good?'**
-  String get expReviewQuestion;
-
-  /// No description provided for @expReviewPaidBy.
-  ///
-  /// In en, this message translates to:
-  /// **'Paid by '**
-  String get expReviewPaidBy;
-
-  /// No description provided for @expReviewAndSplit.
-  ///
-  /// In en, this message translates to:
-  /// **' and split '**
-  String get expReviewAndSplit;
-
-  /// No description provided for @expHowEqual.
-  ///
-  /// In en, this message translates to:
-  /// **'equally between {count, plural, =1{1 person} other{{count} people}}'**
-  String expHowEqual(int count);
-
-  /// No description provided for @expHowExact.
-  ///
-  /// In en, this message translates to:
-  /// **'by exact amounts'**
-  String get expHowExact;
-
-  /// No description provided for @expHowPercent.
-  ///
-  /// In en, this message translates to:
-  /// **'by percentages'**
-  String get expHowPercent;
-
-  /// No description provided for @expHowShares.
-  ///
-  /// In en, this message translates to:
-  /// **'by shares'**
-  String get expHowShares;
-
-  /// No description provided for @expHowAdjust.
-  ///
-  /// In en, this message translates to:
-  /// **'with adjustments'**
-  String get expHowAdjust;
-
-  /// No description provided for @expSeveralPeople.
-  ///
-  /// In en, this message translates to:
-  /// **'several people'**
-  String get expSeveralPeople;
-
   /// No description provided for @expYouLower.
   ///
   /// In en, this message translates to:
@@ -3812,23 +4274,11 @@ abstract class AppLocalizations {
   /// **'share {amount}'**
   String expOwes(String amount);
 
-  /// No description provided for @expPaidAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'paid {amount}'**
-  String expPaidAmount(String amount);
-
   /// No description provided for @expOwesNothing.
   ///
   /// In en, this message translates to:
   /// **'no share'**
   String get expOwesNothing;
-
-  /// No description provided for @expReviewSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} · {count, plural, =1{1 person} other{{count} people}}'**
-  String expReviewSummary(String amount, int count);
 
   /// No description provided for @expNoExpensesTitle.
   ///
@@ -4418,18 +4868,6 @@ abstract class AppLocalizations {
   /// **'Default split saved'**
   String get expDefaultSplitSaved;
 
-  /// No description provided for @expPickGroup.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to which group?'**
-  String get expPickGroup;
-
-  /// No description provided for @expNoGroupFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Create a group first, then add expenses to it.'**
-  String get expNoGroupFirst;
-
   /// No description provided for @catFood.
   ///
   /// In en, this message translates to:
@@ -4694,6 +5132,30 @@ abstract class AppLocalizations {
   /// **'Not set up in this build'**
   String get googleNotSetUp;
 
+  /// S-500: Credential Manager refused this app id / signing key (developer or configuration error).
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in isn\'t set up for this version of the app. Use the email code instead.'**
+  String get googleErrorNotSetUp;
+
+  /// S-500: any other Google sign-in failure; the real error is in the debug log.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in with Google. Try again or use the email code.'**
+  String get googleErrorOther;
+
+  /// S-502: above Send code when the typed email signed in with Google on this phone before.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used Google with this email. Continue with Google?'**
+  String get signInUsedGoogleHint;
+
+  /// S-503: shown once after an email-code sign-in into an account that also has Google.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is linked to your Google account — you can also use Continue with Google.'**
+  String get googleLinkedNotice;
+
   /// No description provided for @orDivider.
   ///
   /// In en, this message translates to:
@@ -4801,6 +5263,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan my UPI QR'**
   String get scanUpiQr;
+
+  /// No description provided for @profileAddUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a UPI ID (optional)'**
+  String get profileAddUpi;
+
+  /// No description provided for @profilePhotoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your photo'**
+  String get profilePhotoTooltip;
 
   /// No description provided for @continueLabel.
   ///
@@ -5324,12 +5798,6 @@ abstract class AppLocalizations {
   /// **'{first} and {second}'**
   String payersTwo(String first, String second);
 
-  /// No description provided for @payersMany.
-  ///
-  /// In en, this message translates to:
-  /// **'{first} and {count, plural, =1{1 other} other{{count} others}}'**
-  String payersMany(String first, int count);
-
   /// No description provided for @payersCaption.
   ///
   /// In en, this message translates to:
@@ -5714,12 +6182,6 @@ abstract class AppLocalizations {
   /// **'Ends'**
   String get repeatEndsLabel;
 
-  /// No description provided for @repeatStartsLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'First date'**
-  String get repeatStartsLabel;
-
   /// No description provided for @repeatNoEnd.
   ///
   /// In en, this message translates to:
@@ -5909,7 +6371,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Search expenses'**
+  /// **'Search'**
   String get searchTooltip;
 
   /// No description provided for @searchFieldHint.
@@ -6133,6 +6595,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose CSV file'**
   String get impChooseFile;
+
+  /// No description provided for @impIntoGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Import into'**
+  String get impIntoGroup;
+
+  /// No description provided for @impFileRows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 row} other{{count} rows}} · {currencies}'**
+  String impFileRows(int count, String currencies);
+
+  /// No description provided for @impChangeFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get impChangeFile;
+
+  /// No description provided for @impPreviewButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview import'**
+  String get impPreviewButton;
 
   /// No description provided for @impChooseAnother.
   ///
@@ -6799,6 +7285,1830 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open phone settings'**
   String get notifOpenSettings;
+
+  /// Account settings row that opens the Your data sheet (D-034 WP-D).
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get backupRow;
+
+  /// Value on the Your data row.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get backupRowValue;
+
+  /// Title of the Your data sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get backupTitle;
+
+  /// No description provided for @backupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on this phone in one .zip: a full backup (JSON) and a spreadsheet (CSV) for each group. It is made on your phone, so it works offline.'**
+  String get backupBody;
+
+  /// No description provided for @backupGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 group} other{{count} groups}}'**
+  String backupGroups(int count);
+
+  /// No description provided for @backupExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 expense} other{{count} expenses}}'**
+  String backupExpenses(int count);
+
+  /// No description provided for @backupPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment} other{{count} payments}}'**
+  String backupPayments(int count);
+
+  /// No description provided for @backupPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change is not synced yet. It is in the file, marked as pending.} other{{count} changes are not synced yet. They are in the file, marked as pending.}}'**
+  String backupPending(int count);
+
+  /// No description provided for @backupDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download my data'**
+  String get backupDownload;
+
+  /// No description provided for @backupShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share instead'**
+  String get backupShare;
+
+  /// No description provided for @backupWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your file…'**
+  String get backupWorking;
+
+  /// Shown after the system save dialog wrote the backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {file}'**
+  String backupSaved(String file);
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be made. Try again.'**
+  String get backupFailed;
+
+  /// No description provided for @backupEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to download yet. Create a group first.'**
+  String get backupEmpty;
+
+  /// Share-sheet subject of the backup .zip.
+  ///
+  /// In en, this message translates to:
+  /// **'My Splitify data'**
+  String get backupSubject;
+
+  /// No description provided for @backupFormatNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts are whole paise (or cents) with their currency code, so nothing is rounded.'**
+  String get backupFormatNote;
+
+  /// Search field hint: expenses, payments and comments.
+  ///
+  /// In en, this message translates to:
+  /// **'Search everything'**
+  String get search2FieldHint;
+
+  /// Search field hint when the search was opened from a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in {group}'**
+  String search2HintIn(String group);
+
+  /// No description provided for @search2StartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find anything'**
+  String get search2StartTitle;
+
+  /// No description provided for @search2StartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses, payments and comments, by description, note, person or amount. It works offline too.'**
+  String get search2StartBody;
+
+  /// No description provided for @search2StartBodyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses, payments and comments in {group}, by description, note, person or amount.'**
+  String search2StartBodyIn(String group);
+
+  /// No description provided for @search2KindAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get search2KindAll;
+
+  /// No description provided for @search2KindExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get search2KindExpenses;
+
+  /// No description provided for @search2KindPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get search2KindPayments;
+
+  /// No description provided for @search2KindComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments'**
+  String get search2KindComments;
+
+  /// Result-type chip: "Payments · 3".
+  ///
+  /// In en, this message translates to:
+  /// **'{label} · {count}'**
+  String search2KindChip(String label, int count);
+
+  /// Semantics label of the result-type chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Result type'**
+  String get search2KindLabel;
+
+  /// No description provided for @search2ResultCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 result} other{{count} results}}'**
+  String search2ResultCount(int count);
+
+  /// No description provided for @search2ResultCountIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 result in {group}} other{{count} results in {group}}}'**
+  String search2ResultCountIn(int count, String group);
+
+  /// No description provided for @search2Recent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent searches'**
+  String get search2Recent;
+
+  /// No description provided for @search2RecentClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get search2RecentClear;
+
+  /// No description provided for @search2RecentClearHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear recent searches'**
+  String get search2RecentClearHint;
+
+  /// Tooltip of the x on a recent search.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {text}'**
+  String search2RecentRemove(String text);
+
+  /// No description provided for @search2RecentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search again'**
+  String get search2RecentHint;
+
+  /// No description provided for @search2PaymentCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment · {date} · {group}'**
+  String search2PaymentCaption(String date, String group);
+
+  /// No description provided for @search2CommentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'“{body}”'**
+  String search2CommentTitle(String body);
+
+  /// No description provided for @search2CommentCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'{author} on {target} · {date}'**
+  String search2CommentCaption(String author, String target, String date);
+
+  /// No description provided for @search2CommentCaptionIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{author} on {target} · {date} · {group}'**
+  String search2CommentCaptionIn(String author, String target, String date, String group);
+
+  /// No description provided for @search2CommentTargetPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'a payment'**
+  String get search2CommentTargetPayment;
+
+  /// No description provided for @search2Comment.
+  ///
+  /// In en, this message translates to:
+  /// **'comment'**
+  String get search2Comment;
+
+  /// Totals tab period: one month with previous / next.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get trendMonthTab;
+
+  /// No description provided for @trendPrevMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get trendPrevMonth;
+
+  /// No description provided for @trendNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get trendNextMonth;
+
+  /// No description provided for @trendEmptyMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing spent in {month}'**
+  String trendEmptyMonth(String month);
+
+  /// No description provided for @trendCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Category over time'**
+  String get trendCategoryTitle;
+
+  /// No description provided for @trendCategoryTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} on {category} in the last 12 months'**
+  String trendCategoryTotal(String amount, String category);
+
+  /// No description provided for @trendPickCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get trendPickCategory;
+
+  /// No description provided for @trendWhoPaidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who paid'**
+  String get trendWhoPaidTitle;
+
+  /// No description provided for @trendPickPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get trendPickPerson;
+
+  /// No description provided for @trendPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get trendPaid;
+
+  /// No description provided for @trendShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get trendShare;
+
+  /// No description provided for @trendWhoPaidHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What each person paid against their share, month by month.'**
+  String get trendWhoPaidHint;
+
+  /// No description provided for @trendMemberBar.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}: paid {paid}, share {share}'**
+  String trendMemberBar(String month, String paid, String share);
+
+  /// No description provided for @trendMemberTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 12 months: paid {paid} · share {share}'**
+  String trendMemberTotal(String paid, String share);
+
+  /// D-034 A1: two-person answer in the Paid by sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'You paid, split equally'**
+  String get entryAnswerYouPaidEqual;
+
+  /// No description provided for @entryAnswerYouOwedFull.
+  ///
+  /// In en, this message translates to:
+  /// **'You are owed the full amount'**
+  String get entryAnswerYouOwedFull;
+
+  /// No description provided for @entryAnswerTheyPaidEqual.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid, split equally'**
+  String entryAnswerTheyPaidEqual(String name);
+
+  /// No description provided for @entryAnswerTheyOwedFull.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is owed the full amount'**
+  String entryAnswerTheyOwedFull(String name);
+
+  /// No description provided for @entryAnswerOwesYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes you {amount}'**
+  String entryAnswerOwesYou(String name, String amount);
+
+  /// No description provided for @entryAnswerYouOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {name} {amount}'**
+  String entryAnswerYouOwe(String name, String amount);
+
+  /// No description provided for @entryAnswerOwesYouHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes you half'**
+  String entryAnswerOwesYouHalf(String name);
+
+  /// No description provided for @entryAnswerOwesYouAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes you all of it'**
+  String entryAnswerOwesYouAll(String name);
+
+  /// No description provided for @entryAnswerYouOweHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {name} half'**
+  String entryAnswerYouOweHalf(String name);
+
+  /// No description provided for @entryAnswerYouOweAll.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {name} all of it'**
+  String entryAnswerYouOweAll(String name);
+
+  /// No description provided for @entryMoreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get entryMoreOptions;
+
+  /// No description provided for @entryMoreOptionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Several payers, exact amounts, %, shares or items'**
+  String get entryMoreOptionsHint;
+
+  /// No description provided for @entryPillTheyOweFull.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes the full amount'**
+  String entryPillTheyOweFull(String name);
+
+  /// No description provided for @entryPillYouOweFull.
+  ///
+  /// In en, this message translates to:
+  /// **'you owe the full amount'**
+  String get entryPillYouOweFull;
+
+  /// D-034 A2: the Items split (lines with prices, each shared by the people who had it).
+  ///
+  /// In en, this message translates to:
+  /// **'By items'**
+  String get entrySplitItems;
+
+  /// No description provided for @entrySplitItemsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'each line goes to the people who had it'**
+  String get entrySplitItemsHint;
+
+  /// No description provided for @entryPillSplitItems.
+  ///
+  /// In en, this message translates to:
+  /// **'split by items'**
+  String get entryPillSplitItems;
+
+  /// No description provided for @entryItemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get entryItemHint;
+
+  /// No description provided for @entryItemNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of item {number}'**
+  String entryItemNameLabel(int number);
+
+  /// No description provided for @entryItemAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Price of item {number}'**
+  String entryItemAmountLabel(int number);
+
+  /// No description provided for @entryItemPersonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} had item {number}'**
+  String entryItemPersonLabel(String name, int number);
+
+  /// No description provided for @entryItemRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove item {number}'**
+  String entryItemRemove(int number);
+
+  /// No description provided for @entryItemAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add item'**
+  String get entryItemAdd;
+
+  /// No description provided for @entryItemsExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax, service, tip, discount'**
+  String get entryItemsExtras;
+
+  /// No description provided for @entryItemsExtrasHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared in proportion to what each person had.'**
+  String get entryItemsExtrasHint;
+
+  /// No description provided for @entryExtraTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax (GST)'**
+  String get entryExtraTax;
+
+  /// No description provided for @entryExtraService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service charge'**
+  String get entryExtraService;
+
+  /// No description provided for @entryExtraTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip'**
+  String get entryExtraTip;
+
+  /// No description provided for @entryExtraDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get entryExtraDiscount;
+
+  /// No description provided for @entryItemsEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Each person'**
+  String get entryItemsEach;
+
+  /// No description provided for @entryItemsUseTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Use items total · {amount}'**
+  String entryItemsUseTotal(String amount);
+
+  /// No description provided for @entryItemsNoPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Every item needs at least one person'**
+  String get entryItemsNoPeople;
+
+  /// No description provided for @entryItemsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an item with a price'**
+  String get entryItemsNone;
+
+  /// No description provided for @entryItemsTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many items to save. Join a few lines.'**
+  String get entryItemsTooMany;
+
+  /// No description provided for @entryItemsDiscountTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'The discount is bigger than the items'**
+  String get entryItemsDiscountTooBig;
+
+  /// D-034 A3: reads the amount, date and items from a receipt photo on the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan receipt'**
+  String get entryScanReceipt;
+
+  /// No description provided for @entryScanReceiptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fills in the amount, date and items. Works offline.'**
+  String get entryScanReceiptHint;
+
+  /// No description provided for @entryScanReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the receipt…'**
+  String get entryScanReading;
+
+  /// No description provided for @entryScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From your receipt'**
+  String get entryScanTitle;
+
+  /// No description provided for @entryScanAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get entryScanAmount;
+
+  /// No description provided for @entryScanDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get entryScanDate;
+
+  /// No description provided for @entryScanDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get entryScanDescription;
+
+  /// No description provided for @entryScanItemsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item found} other{{count} items found}}'**
+  String entryScanItemsFound(int count);
+
+  /// No description provided for @entryScanReplaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces {value}'**
+  String entryScanReplaces(String value);
+
+  /// No description provided for @entryScanUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use these'**
+  String get entryScanUse;
+
+  /// No description provided for @entryScanItemize.
+  ///
+  /// In en, this message translates to:
+  /// **'Split by items'**
+  String get entryScanItemize;
+
+  /// No description provided for @entryScanItemizeNeedsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who it\'s with first to split by items.'**
+  String get entryScanItemizeNeedsGroup;
+
+  /// No description provided for @entryScanNothingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read this receipt'**
+  String get entryScanNothingTitle;
+
+  /// No description provided for @entryScanNothingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo is attached. Try a sharper photo in good light, or type the amount.'**
+  String get entryScanNothingBody;
+
+  /// No description provided for @entryScanKeepPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the photo'**
+  String get entryScanKeepPhoto;
+
+  /// No description provided for @entryScanRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another photo'**
+  String get entryScanRetry;
+
+  /// No description provided for @entryScanFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read that photo. Try another one.'**
+  String get entryScanFailed;
+
+  /// No description provided for @entryScanPhotoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo is attached as the receipt and uploads when you\'re online.'**
+  String get entryScanPhotoNote;
+
+  /// No description provided for @entryScanTickLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {field}: {value}'**
+  String entryScanTickLabel(String field, String value);
+
+  /// D-034 A4: pill on a deleted expense opened from Activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get entryDeletedPill;
+
+  /// No description provided for @entryDeletedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This expense was deleted. It doesn\'t count in balances until it is restored.'**
+  String get entryDeletedNote;
+
+  /// No description provided for @entryRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get entryRestore;
+
+  /// No description provided for @entryRestoreExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore expense'**
+  String get entryRestoreExpense;
+
+  /// No description provided for @entryRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense restored'**
+  String get entryRestored;
+
+  /// D-034 A6: the last three months of this category in this group.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} in {group}'**
+  String entryTrendTitle(String category, String group);
+
+  /// No description provided for @entryTrendSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 3 months'**
+  String get entryTrendSubtitle;
+
+  /// No description provided for @entryTrendOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open insights'**
+  String get entryTrendOpen;
+
+  /// No description provided for @entryTrendMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}: {amount}'**
+  String entryTrendMonth(String month, String amount);
+
+  /// No description provided for @entryShareNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to add from what was shared.'**
+  String get entryShareNothing;
+
+  /// No description provided for @entryItemsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get entryItemsLabel;
+
+  /// No description provided for @entryItemsComesTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Items come to {amount}'**
+  String entryItemsComesTo(String amount);
+
+  /// D-034 B1: first row of a friend's Settle up sheet (one payment across groups).
+  ///
+  /// In en, this message translates to:
+  /// **'Everything with {name}'**
+  String settle2Everything(String name);
+
+  /// No description provided for @settle2EverythingOwesYou.
+  ///
+  /// In en, this message translates to:
+  /// **'owes you {amount} · {count, plural, =1{1 group} other{{count} groups}}'**
+  String settle2EverythingOwesYou(String amount, int count);
+
+  /// No description provided for @settle2EverythingYouOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'you owe {amount} · {count, plural, =1{1 group} other{{count} groups}}'**
+  String settle2EverythingYouOwe(String amount, int count);
+
+  /// No description provided for @settle2OneGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Or settle one group'**
+  String get settle2OneGroup;
+
+  /// Before the friend chip on the batch payment form (“With Asha”).
+  ///
+  /// In en, this message translates to:
+  /// **'With'**
+  String get settle2WithLabel;
+
+  /// No description provided for @settle2Across.
+  ///
+  /// In en, this message translates to:
+  /// **'Across {count, plural, =1{1 group} other{{count} groups}}'**
+  String settle2Across(int count);
+
+  /// No description provided for @settle2AcrossHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows how the payment is split between the groups'**
+  String get settle2AcrossHint;
+
+  /// No description provided for @settle2BreakdownOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances that go the other way are cleared first. The rest pays the biggest balance first.'**
+  String get settle2BreakdownOrder;
+
+  /// No description provided for @settle2ThisPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment: {amount}'**
+  String settle2ThisPayment(String amount);
+
+  /// No description provided for @settle2NotInPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in this payment'**
+  String get settle2NotInPayment;
+
+  /// No description provided for @settle2OverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One payment can\'t be more than what\'s owed in these groups.'**
+  String get settle2OverHint;
+
+  /// No description provided for @settle2Recorded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Payment recorded} other{{count} payments recorded}}'**
+  String settle2Recorded(int count);
+
+  /// No description provided for @settle2UpiNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Splitify: settle up'**
+  String get settle2UpiNote;
+
+  /// No description provided for @settle2NotFoundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing to settle with this friend in this currency right now.'**
+  String get settle2NotFoundBody;
+
+  /// No description provided for @settle2Deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get settle2Deleted;
+
+  /// No description provided for @settle2DeletedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment was deleted. Restore it to count it in the balances again.'**
+  String get settle2DeletedBody;
+
+  /// No description provided for @settle2Restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore payment'**
+  String get settle2Restore;
+
+  /// No description provided for @settle2Restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment restored'**
+  String get settle2Restored;
+
+  /// No description provided for @settle2RestoreArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'This group is archived, so the payment can\'t be restored.'**
+  String get settle2RestoreArchived;
+
+  /// D-034 B5: collapsed history on a friend page when everything is settled.
+  ///
+  /// In en, this message translates to:
+  /// **'Show settled items ({count})'**
+  String settle2ShowSettled(int count);
+
+  /// No description provided for @settle2HideSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide settled items'**
+  String get settle2HideSettled;
+
+  /// No description provided for @remindShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a reminder'**
+  String get remindShareTitle;
+
+  /// No description provided for @remindShareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it with any app on your phone. Splitify doesn\'t send anything itself.'**
+  String get remindShareBody;
+
+  /// No description provided for @remindShareAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Share reminder'**
+  String get remindShareAction;
+
+  /// No description provided for @remindShareInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Share instead'**
+  String get remindShareInstead;
+
+  /// No description provided for @remindShareTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a reminder with {name}'**
+  String remindShareTooltip(String name);
+
+  /// D-034 B3: shared reminder text for a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi {name}, a reminder about {amount} for “{group}”.'**
+  String remindShareText(String name, String amount, String group);
+
+  /// No description provided for @remindShareTextDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi {name}, a reminder about the {amount} you owe me.'**
+  String remindShareTextDirect(String name, String amount);
+
+  /// No description provided for @remindShareUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'You can pay me by UPI at {vpa}: {link}'**
+  String remindShareUpi(String vpa, String link);
+
+  /// No description provided for @friendCodeShowMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my code'**
+  String get friendCodeShowMine;
+
+  /// No description provided for @friendCodeShowMineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends scan it to add you'**
+  String get friendCodeShowMineHint;
+
+  /// No description provided for @friendCodeScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a friend\'s code'**
+  String get friendCodeScan;
+
+  /// No description provided for @friendCodeScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Or paste their code or link'**
+  String get friendCodeScanHint;
+
+  /// No description provided for @friendCodeMyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My friend code'**
+  String get friendCodeMyTitle;
+
+  /// No description provided for @friendCodeMyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone who scans this or opens the link is added as your friend. Share it only with people you know.'**
+  String get friendCodeMyBody;
+
+  /// No description provided for @friendCodeQrLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code for friend code {code}'**
+  String friendCodeQrLabel(String code);
+
+  /// No description provided for @friendCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your code'**
+  String get friendCodeLabel;
+
+  /// No description provided for @friendCodeShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my code'**
+  String get friendCodeShare;
+
+  /// No description provided for @friendCodeShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Add me as a friend on Splitify Free Forever: code {code} ({link})'**
+  String friendCodeShareText(String code, String link);
+
+  /// No description provided for @friendCodeResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your friend code?'**
+  String get friendCodeResetTitle;
+
+  /// No description provided for @friendCodeResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The old code, QR and link stop working at once. Friends you already have stay.'**
+  String get friendCodeResetBody;
+
+  /// No description provided for @friendCodeResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'New friend code ready'**
+  String get friendCodeResetDone;
+
+  /// No description provided for @friendCodeNeedsInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your friend code needs internet the first time. After that it shows offline.'**
+  String get friendCodeNeedsInternet;
+
+  /// No description provided for @friendCodeAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a friend by code'**
+  String get friendCodeAddTitle;
+
+  /// No description provided for @friendCodeAddBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR on your friend\'s phone, or paste their code or link.'**
+  String get friendCodeAddBody;
+
+  /// No description provided for @friendCodeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend code'**
+  String get friendCodeField;
+
+  /// No description provided for @friendCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That code doesn\'t match anyone. Check it and try again.'**
+  String get friendCodeInvalid;
+
+  /// No description provided for @friendCodeOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s your own code. Ask your friend for theirs.'**
+  String get friendCodeOwn;
+
+  /// No description provided for @friendCodeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding a friend by code needs internet.'**
+  String get friendCodeOffline;
+
+  /// No description provided for @friendCodeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t add the friend. Try again.'**
+  String get friendCodeFailed;
+
+  /// No description provided for @friendCodePasteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no friend code to paste'**
+  String get friendCodePasteEmpty;
+
+  /// No description provided for @friendCodeQrInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That QR is not a Splitify friend code'**
+  String get friendCodeQrInvalid;
+
+  /// No description provided for @friendCodeScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan friend code'**
+  String get friendCodeScanTitle;
+
+  /// No description provided for @friendCodeScanHint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the QR on your friend\'s phone.'**
+  String get friendCodeScanHint2;
+
+  /// No description provided for @friendCodeAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is now your friend'**
+  String friendCodeAdded(String name);
+
+  /// No description provided for @friendCodeAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'You and {name} are already friends'**
+  String friendCodeAlready(String name);
+
+  /// No description provided for @friendCodeRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes. Try again in an hour.'**
+  String get friendCodeRateLimited;
+
+  /// Group page hero: more who-owes-whom lines than shown; opens the Balances tab (D-034 C1).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{+1 more} other{+{count} more}}'**
+  String groupLinesMore(int count);
+
+  /// No description provided for @groupLinesHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide who owes whom'**
+  String get groupLinesHide;
+
+  /// No description provided for @groupLinesShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show who owes whom'**
+  String get groupLinesShow;
+
+  /// No description provided for @groupLinesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Who owes whom'**
+  String get groupLinesLabel;
+
+  /// Group expense list: older records from before everyone settled up are folded into this row (D-034 C2).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show 1 settled expense} other{Show {count} settled expenses}}'**
+  String groupSettledShow(int count);
+
+  /// No description provided for @groupSettledHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide settled expenses'**
+  String get groupSettledHide;
+
+  /// No description provided for @groupSettledCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone was settled up after these'**
+  String get groupSettledCaption;
+
+  /// No description provided for @groupFilterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show groups'**
+  String get groupFilterLabel;
+
+  /// No description provided for @groupFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get groupFilterAll;
+
+  /// No description provided for @groupFilterOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding'**
+  String get groupFilterOutstanding;
+
+  /// No description provided for @groupFilterIOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'I owe'**
+  String get groupFilterIOwe;
+
+  /// No description provided for @groupFilterOwesMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Owe me'**
+  String get groupFilterOwesMe;
+
+  /// No description provided for @groupFilterAllGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'All groups'**
+  String get groupFilterAllGroups;
+
+  /// No description provided for @groupFilterOutstandingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups where you owe or are owed'**
+  String get groupFilterOutstandingHint;
+
+  /// No description provided for @groupFilterIOweHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups where you owe someone'**
+  String get groupFilterIOweHint;
+
+  /// No description provided for @groupFilterOwesMeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups where someone owes you'**
+  String get groupFilterOwesMeHint;
+
+  /// No description provided for @groupFilterEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups match'**
+  String get groupFilterEmpty;
+
+  /// No description provided for @groupFilterShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get groupFilterShowAll;
+
+  /// Screen-reader label of the Groups list filter pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter: {filter}'**
+  String groupFilterButton(String filter);
+
+  /// No description provided for @tripDatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip dates'**
+  String get tripDatesTitle;
+
+  /// No description provided for @tripStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts'**
+  String get tripStarts;
+
+  /// No description provided for @tripEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends'**
+  String get tripEnds;
+
+  /// No description provided for @tripNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get tripNotSet;
+
+  /// No description provided for @tripNoEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'No end'**
+  String get tripNoEnd;
+
+  /// No description provided for @tripPickStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip starts'**
+  String get tripPickStart;
+
+  /// No description provided for @tripPickEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip ends'**
+  String get tripPickEnd;
+
+  /// No description provided for @tripNoStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No start date'**
+  String get tripNoStartDate;
+
+  /// No description provided for @tripNoEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No end date'**
+  String get tripNoEndDate;
+
+  /// No description provided for @tripEndBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The trip ends before it starts'**
+  String get tripEndBeforeStart;
+
+  /// No description provided for @tripDatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The day after the trip, everyone who still owes or is owed gets a reminder to settle up.'**
+  String get tripDatesHint;
+
+  /// No description provided for @tripFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}'**
+  String tripFrom(String date);
+
+  /// No description provided for @tripUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until {date}'**
+  String tripUntil(String date);
+
+  /// Trip dates chip: 12–18 Dec, 28 Nov – 3 Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String tripRange(String start, String end);
+
+  /// No description provided for @tripChipLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip dates: {dates}'**
+  String tripChipLabel(String dates);
+
+  /// No description provided for @nudgeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle-up reminders'**
+  String get nudgeTitle;
+
+  /// No description provided for @nudgeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get nudgeOff;
+
+  /// No description provided for @nudgeWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get nudgeWeekly;
+
+  /// No description provided for @nudgeMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get nudgeMonthly;
+
+  /// No description provided for @nudgeHintOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No automatic reminders. You can still remind people from Balances.'**
+  String get nudgeHintOff;
+
+  /// No description provided for @nudgeHintWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {weekday}, everyone who owes or is owed gets a reminder.'**
+  String nudgeHintWeekly(String weekday);
+
+  /// No description provided for @nudgeHintMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'On the 1st of every month, everyone who owes or is owed gets a reminder.'**
+  String get nudgeHintMonthly;
+
+  /// No description provided for @nudgeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next reminder: {date}'**
+  String nudgeNext(String date);
+
+  /// No description provided for @nudgeActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder to settle up sent'**
+  String get nudgeActivity;
+
+  /// No description provided for @nudgeActivityTripEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'The trip is over: reminder to settle up sent'**
+  String get nudgeActivityTripEnd;
+
+  /// No description provided for @nudgeSettingWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} turned on weekly settle-up reminders'**
+  String nudgeSettingWeekly(String actor);
+
+  /// No description provided for @nudgeSettingMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} turned on monthly settle-up reminders'**
+  String nudgeSettingMonthly(String actor);
+
+  /// No description provided for @nudgeSettingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} turned off settle-up reminders'**
+  String nudgeSettingOff(String actor);
+
+  /// No description provided for @boardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Group notes'**
+  String get boardTitle;
+
+  /// No description provided for @boardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Address, Wi-Fi, door codes, phone numbers — anything the group should know'**
+  String get boardHint;
+
+  /// No description provided for @boardHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in the group can see and edit these notes.'**
+  String get boardHelp;
+
+  /// No description provided for @boardLastEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Last edited by {name} · {date}'**
+  String boardLastEdited(String name, String date);
+
+  /// No description provided for @boardSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes saved'**
+  String get boardSaved;
+
+  /// No description provided for @boardTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes can be up to {max} characters'**
+  String boardTooLong(String max);
+
+  /// No description provided for @boardCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} / {max}'**
+  String boardCount(String count, String max);
+
+  /// No description provided for @boardChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get boardChip;
+
+  /// No description provided for @boardOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the group notes'**
+  String get boardOpen;
+
+  /// No description provided for @boardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes yet'**
+  String get boardEmpty;
+
+  /// No description provided for @boardActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} updated the group notes'**
+  String boardActivity(String actor);
+
+  /// No description provided for @boardDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes to the notes will be lost.'**
+  String get boardDiscardBody;
+
+  /// No description provided for @boardReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This group is archived, so its notes can\'t be changed.'**
+  String get boardReadOnly;
+
+  /// No description provided for @qaSignInToAddFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google or an email code, then we add your friend.'**
+  String get qaSignInToAddFriend;
+
+  /// No description provided for @qaExpenseRestoreArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'This group is archived, so the expense can\'t be restored.'**
+  String get qaExpenseRestoreArchived;
+
+  /// No description provided for @w2yAttachTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts and files'**
+  String get w2yAttachTitle;
+
+  /// No description provided for @w2yAttachAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo or PDF'**
+  String get w2yAttachAdd;
+
+  /// No description provided for @w2yAttachAddShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get w2yAttachAddShort;
+
+  /// No description provided for @w2yAttachAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills, tickets, invoices. Up to {max} files per expense.'**
+  String w2yAttachAddHint(int max);
+
+  /// No description provided for @w2yAttachSourceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to this expense'**
+  String get w2yAttachSourceTitle;
+
+  /// No description provided for @w2yAttachPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photos'**
+  String get w2yAttachPhotos;
+
+  /// No description provided for @w2yAttachPdfPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PDF'**
+  String get w2yAttachPdfPick;
+
+  /// No description provided for @w2yAttachSourceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Splitify only sees the files you pick. Photos are shrunk before they\'re uploaded.'**
+  String get w2yAttachSourceHint;
+
+  /// No description provided for @w2yAttachPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get w2yAttachPdf;
+
+  /// No description provided for @w2yAttachPhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get w2yAttachPhotoTitle;
+
+  /// No description provided for @w2yAttachSizeKb.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} KB'**
+  String w2yAttachSizeKb(String size);
+
+  /// No description provided for @w2yAttachSizeMb.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB'**
+  String w2yAttachSizeMb(String size);
+
+  /// No description provided for @w2yAttachCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max} files · {size}'**
+  String w2yAttachCount(int count, int max, String size);
+
+  /// No description provided for @w2yAttachPhotoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {index} of {count}, open'**
+  String w2yAttachPhotoLabel(int index, int count);
+
+  /// No description provided for @w2yAttachPdfLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF {name} {size}, open'**
+  String w2yAttachPdfLabel(String name, String size);
+
+  /// No description provided for @w2yAttachRemoveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Take this file out'**
+  String get w2yAttachRemoveLabel;
+
+  /// No description provided for @w2yAttachRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, pdf{PDF removed} other{Photo removed}}'**
+  String w2yAttachRemoved(String kind);
+
+  /// No description provided for @w2yAttachTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'An expense can have up to {max} files.'**
+  String w2yAttachTooMany(int max);
+
+  /// No description provided for @w2yAttachTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'That PDF is over {max} MB. Try a smaller one.'**
+  String w2yAttachTooBig(int max);
+
+  /// No description provided for @w2yAttachTooMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'Files on one expense can be up to {max} MB together.'**
+  String w2yAttachTooMuch(int max);
+
+  /// No description provided for @w2yAttachUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t use that file. Pick a photo or a PDF.'**
+  String get w2yAttachUnreadable;
+
+  /// No description provided for @w2yPhotoFullLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading full size'**
+  String get w2yPhotoFullLoading;
+
+  /// No description provided for @w2yPhotoFullOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Full size shows when you\'re online'**
+  String get w2yPhotoFullOffline;
+
+  /// No description provided for @w2yPdfOpenWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in another app'**
+  String get w2yPdfOpenWith;
+
+  /// No description provided for @w2yPdfNoApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this phone opens PDFs. It still shows here.'**
+  String get w2yPdfNoApp;
+
+  /// No description provided for @w2yPdfPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {count}'**
+  String w2yPdfPage(int page, int count);
+
+  /// No description provided for @w2yPdfUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF can\'t be shown.'**
+  String get w2yPdfUnreadable;
+
+  /// No description provided for @w2yPdfOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens when you\'re online'**
+  String get w2yPdfOffline;
+
+  /// No description provided for @w2yUploadKind.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, pdf{PDF} thumb{Photo preview} other{Photo}}'**
+  String w2yUploadKind(String kind);
+
+  /// No description provided for @w2yActAttachAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} attached {kind, select, pdf{a PDF} other{a photo}} to “{description}”'**
+  String w2yActAttachAdded(String actor, String kind, String description);
+
+  /// No description provided for @w2yActAttachRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} removed {kind, select, pdf{a PDF} other{a photo}} from “{description}”'**
+  String w2yActAttachRemoved(String actor, String kind, String description);
+
+  /// No description provided for @w2yActAttachRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} restored {kind, select, pdf{a PDF} other{a photo}} on “{description}”'**
+  String w2yActAttachRestored(String actor, String kind, String description);
+
+  /// No description provided for @w2yMonthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {month}'**
+  String w2yMonthTitle(String month);
+
+  /// No description provided for @w2yMonthSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'You spent {amount} across {count, plural, =1{1 group} other{{count} groups}}'**
+  String w2yMonthSpent(String amount, int count);
+
+  /// No description provided for @w2yMonthOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re owed {amount}'**
+  String w2yMonthOwed(String amount);
+
+  /// No description provided for @w2yMonthOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {amount}'**
+  String w2yMonthOwe(String amount);
+
+  /// No description provided for @w2yMonthSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all settled up'**
+  String get w2yMonthSettled;
+
+  /// No description provided for @w2yMonthInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'See insights'**
+  String get w2yMonthInsights;
+
+  /// No description provided for @w2yMonthHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide until next month'**
+  String get w2yMonthHide;
+
+  /// No description provided for @w2yMonthNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet: totals may change'**
+  String get w2yMonthNotSynced;
+
+  /// No description provided for @w2yNotifMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly summary'**
+  String get w2yNotifMonthly;
+
+  /// No description provided for @w2yNotifMonthlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A push on the 1st: what you spent last month and where your balances stand.'**
+  String get w2yNotifMonthlyHint;
+
+  /// No description provided for @w2yCrashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send crash reports'**
+  String get w2yCrashTitle;
+
+  /// No description provided for @w2yCrashHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Helps fix crashes. Reports hold no names, amounts or emails.'**
+  String get w2yCrashHint;
+
+  /// No description provided for @w2yCrashOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available in this build'**
+  String get w2yCrashOff;
+
+  /// No description provided for @w2xNamesAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{rest} & {last}'**
+  String w2xNamesAnd(String rest, String last);
+
+  /// No description provided for @w2xMorePeople.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more'**
+  String w2xMorePeople(int count);
+
+  /// No description provided for @w2xAddPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another person'**
+  String get w2xAddPerson;
+
+  /// No description provided for @w2xAddPersonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a person'**
+  String get w2xAddPersonTitle;
+
+  /// No description provided for @w2xRemovePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String w2xRemovePerson(String name);
+
+  /// No description provided for @w2xAddByName.
+  ///
+  /// In en, this message translates to:
+  /// **'Add “{name}”'**
+  String w2xAddByName(String name);
+
+  /// No description provided for @w2xAddByNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on Splitify yet? Add them by name'**
+  String get w2xAddByNameHint;
+
+  /// No description provided for @w2xFromContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'From contacts'**
+  String get w2xFromContacts;
+
+  /// No description provided for @w2xFromContactsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a name from your phone'**
+  String get w2xFromContactsHint;
+
+  /// No description provided for @w2xContactsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open your contacts'**
+  String get w2xContactsUnavailable;
+
+  /// No description provided for @w2xSaveAsDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as group default'**
+  String get w2xSaveAsDefault;
+
+  /// No description provided for @w2xSaveAsDefaultHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New expenses here start with this payer and split'**
+  String get w2xSaveAsDefaultHint;
+
+  /// No description provided for @w2xDefaultSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as the group default'**
+  String get w2xDefaultSaved;
+
+  /// No description provided for @w2xDefaultPayerAnyone.
+  ///
+  /// In en, this message translates to:
+  /// **'Whoever adds it'**
+  String get w2xDefaultPayerAnyone;
+
+  /// No description provided for @w2xShowIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in {currency}'**
+  String w2xShowIn(String currency);
+
+  /// No description provided for @w2xShowByCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'By currency'**
+  String get w2xShowByCurrency;
+
+  /// No description provided for @w2xInSavedRates.
+  ///
+  /// In en, this message translates to:
+  /// **'In {currency} · saved rates'**
+  String w2xInSavedRates(String currency);
+
+  /// No description provided for @w2xNotConverted.
+  ///
+  /// In en, this message translates to:
+  /// **'Also {amounts} not converted'**
+  String w2xNotConverted(String amounts);
+
+  /// No description provided for @w2xNothingConverted.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved {currency} rates for these yet'**
+  String w2xNothingConverted(String currency);
+
+  /// No description provided for @w2xSearchPeopleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search friends or type a name'**
+  String get w2xSearchPeopleHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget brand mark (owner logo 2026-11-29, S-515): the full-colour mark from
+     assets/brand/logo.svg (same paths, gradients and highlight bands), centred in its box. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="466"
+    android:viewportHeight="466">
+    <group
+        android:translateX="-145"
+        android:translateY="-169.5">
+        <group android:name="left">
+            <clip-path android:pathData="M369,177 C258,178 166,265 166,374 C166,480 250,566 351,572 Q381,573 381,542 L381,189 Q381,177 369,177 Z" />
+            <path android:pathData="M160,170 H385 V580 H160 Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:type="linear"
+                        android:startX="170"
+                        android:startY="480"
+                        android:endX="380"
+                        android:endY="295">
+                        <item android:offset="0" android:color="#FF8070FF" />
+                        <item android:offset="0.48" android:color="#FF586CFB" />
+                        <item android:offset="1" android:color="#FF245BE9" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+            <path android:pathData="M160,170 H390 V233 C333,265 189,352 174,406 L155,395 Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:type="linear"
+                        android:startX="170"
+                        android:startY="330"
+                        android:endX="380"
+                        android:endY="210"
+                        android:startColor="#FFAA93FF"
+                        android:endColor="#FF465EF5" />
+                </aapt:attr>
+            </path>
+        </group>
+        <group android:name="right">
+            <clip-path android:pathData="M407,238 C510,242 590,327 590,432 C590,536 512,622 407,627 Q396,628 396,617 L397,250 Q397,238 407,238 Z" />
+            <path android:pathData="M390,230 H600 V635 H390 Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:type="linear"
+                        android:startX="400"
+                        android:startY="620"
+                        android:endX="580"
+                        android:endY="325">
+                        <item android:offset="0" android:color="#FF0061FA" />
+                        <item android:offset="0.55" android:color="#FF37A8F5" />
+                        <item android:offset="1" android:color="#FF65C7FA" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+            <path android:pathData="M390,230 H600 V372 C574,458 484,515 396,569 Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:type="linear"
+                        android:startX="397"
+                        android:startY="500"
+                        android:endX="530"
+                        android:endY="270"
+                        android:startColor="#FF2787F9"
+                        android:endColor="#FF88DAFA" />
+                </aapt:attr>
+            </path>
+        </group>
+    </group>
+</vector>

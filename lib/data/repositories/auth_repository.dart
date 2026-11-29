@@ -42,10 +42,16 @@ class AuthFailure implements Exception {
 
 /// The signed-in account (only what the app needs).
 class AuthUser {
-  const AuthUser({required this.id, this.email});
+  const AuthUser({required this.id, this.email, this.providers = const {}});
 
   final String id;
   final String? email;
+
+  /// The account's sign-in methods (`email`, `google`); Supabase keeps one account per email (S-504).
+  final Set<String> providers;
+
+  /// The account can also sign in with Google.
+  bool get hasGoogle => providers.contains('google');
 }
 
 /// Sign-in, session and account removal (B1). Implemented over Supabase Auth

@@ -13,8 +13,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:splitify/app/router.dart';
 import 'package:splitify/core/config/env.dart';
+import 'package:splitify/core/config/preferences.dart';
 import 'package:splitify/data/data_providers.dart';
 import 'package:splitify/data/local/app_database.dart';
 import 'package:splitify/data/remote/remote_api.dart';
@@ -115,8 +117,12 @@ void main() {
     final client = Supabase.instance.client;
     final server = SwitchableRemote(SupabaseRemoteApi.client(client));
     final db = AppDatabase(NativeDatabase.memory());
+    // Search keeps the recent searches on the phone since D-034 D (preferences).
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
     final container = ProviderContainer(
       overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
         appDatabaseProvider.overrideWithValue(db),
         remoteApiProvider.overrideWithValue(server),
         authRepositoryProvider.overrideWithValue(remote.auth),
@@ -171,9 +177,6 @@ void main() {
     await _pumpFor(t, const Duration(seconds: 2));
 
     // b) The editor: ₹1,200 "Flat rent", split equally, Every month, a note.
-    for (final ch in '1200'.split('')) {
-      await _tap(t, find.byKey(Key('key-d$ch')));
-    }
     await t.enterText(
       find.descendant(
         of: find.byKey(const Key('expense-description')),
@@ -181,15 +184,26 @@ void main() {
       ),
       'Flat rent',
     );
+    await t.enterText(
+      find.descendant(
+        of: find.byKey(const Key('expense-amount')),
+        matching: find.byType(TextField),
+      ),
+      '1200',
+    );
     FocusManager.instance.primaryFocus?.unfocus();
     await _pumpFor(t, const Duration(milliseconds: 400));
-    for (var i = 0; i < 3; i++) {
-      await _tap(t, find.byKey(const Key('expense-next'))); // → Paid by → Split → Details
-    }
-    await _reveal(t, find.byKey(const Key('repeat-monthly')));
+    // One screen (D-032): Repeat and Notes are toolbar chips that open sheets.
+    await _tap(t, find.byKey(const Key('expense-repeat-chip')));
+    await _pumpFor(t, const Duration(milliseconds: 800));
     await _tap(t, find.byKey(const Key('repeat-monthly')));
     await _reveal(t, find.byKey(const Key('repeat-hint')));
     expect(find.byKey(const Key('repeat-hint')), findsOneWidget);
+    await _capture(t, 'repeat-picker');
+    await _tap(t, find.byKey(const Key('repeat-done')));
+    await _pumpFor(t, const Duration(milliseconds: 600));
+    await _tap(t, find.byKey(const Key('expense-notes-chip')));
+    await _pumpFor(t, const Duration(milliseconds: 800));
     final notes = find.descendant(
       of: find.byKey(const Key('expense-notes')),
       matching: find.byType(TextField),
@@ -198,8 +212,8 @@ void main() {
     await t.enterText(notes, 'maintenance included');
     FocusManager.instance.primaryFocus?.unfocus();
     await _pumpFor(t, const Duration(milliseconds: 400));
-    await _reveal(t, find.byKey(const Key('repeat-monthly')));
-    await _capture(t, 'repeat-picker');
+    await _tap(t, find.byKey(const Key('notes-done')));
+    await _pumpFor(t, const Duration(milliseconds: 600));
     await _tap(t, find.byKey(const Key('expense-save')));
     await _pumpFor(t, const Duration(seconds: 2));
 

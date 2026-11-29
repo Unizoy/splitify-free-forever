@@ -108,7 +108,14 @@ String? notificationRoute(Map<String, Object?> data) {
 
   final id = s('target_id');
   final group = s('group_id');
+  // A batch settle-up's one push (0030) covers several groups: the bell lists them all.
+  final batch = data['batch_count'];
+  if ((batch is num && batch > 1) || (batch is String && (int.tryParse(batch) ?? 0) > 1)) {
+    return '/notifications';
+  }
   return switch (s('target_type')) {
+    // The monthly summary (F14) opens Insights.
+    'insights' => '/insights?mode=me',
     'expense' when id != null => '/expense/$id',
     'payment' when id != null => '/payment/$id',
     'balances' when group != null => '/groups/$group?tab=balances',
@@ -143,6 +150,7 @@ final notificationPrefsPendingProvider = StreamProvider<bool>(
 final pushStateProvider = FutureProvider.autoDispose<({bool available, PushPermission permission})>(
   (ref) async {
     final push = ref.watch(pushMessagingProvider);
+    await whenPushReady(push);
     if (!push.available) return (available: false, permission: PushPermission.denied);
     return (available: true, permission: await push.permission());
   },
@@ -285,6 +293,7 @@ class PushPrePrompt {
   static const shownKey = 'push_preprompt_shown';
 
   Future<bool> shouldShow() async {
+    await whenPushReady(push);
     if (!push.available || (prefs.getBool(shownKey) ?? false)) return false;
     return await push.permission() == PushPermission.notAsked;
   }

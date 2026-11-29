@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -64,7 +62,7 @@ class InsightsCard extends StatelessWidget {
                   style: context.text.labelCaps.copyWith(color: c.textSecondary),
                 ),
               ),
-              Text(trailing, style: context.text.caption.copyWith(color: c.textTertiary)),
+              Text(trailing, style: context.text.caption.copyWith(color: c.textSecondary)),
             ],
           ),
           const SizedBox(height: AppSpacing.s4),
@@ -221,10 +219,11 @@ class LegendChip extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final c = context.colors;
     final cat = categoryOfKey(part.category);
-    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.3;
+    final large = context.stackRows;
     final fg = selected ? c.onInk : c.textPrimary;
     final sub = selected ? c.onInk.withValues(alpha: 0.72) : c.textSecondary;
-    final name = Text(
+    // Never "Entertainmen/t": the name shrinks a little rather than break inside the word (S-446).
+    final name = WordFitText(
       l.category(part.category),
       style: context.text.body.w(600).copyWith(color: fg),
     );
@@ -234,7 +233,7 @@ class LegendChip extends StatelessWidget {
       selected: selected,
       child: Pressable(
         onTap: () {
-          unawaited(HapticFeedback.selectionClick());
+          AppHaptics.selection();
           onTap();
         },
         scale: AppMotion.rowPressScale,
@@ -279,9 +278,16 @@ class LegendChip extends StatelessWidget {
                   else ...[
                     Expanded(child: name),
                     const SizedBox(width: AppSpacing.s2),
-                    Text(amount, style: context.text.body.w(600).copyWith(color: fg)),
+                    Text(
+                      amount,
+                      style: context.text.body
+                          .w(600)
+                          .copyWith(color: fg, fontFeatures: AppText.tabularFigures),
+                    ),
+                    // A gap before the share, so "₹31,850" and "55%" never touch at large text (S-446).
+                    const SizedBox(width: AppSpacing.s2),
                     ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 48),
+                      constraints: const BoxConstraints(minWidth: 40),
                       child: Text(
                         percent,
                         textAlign: TextAlign.end,
@@ -328,7 +334,14 @@ class _Centre extends StatelessWidget {
             style: context.text.caption.w(600).copyWith(color: captionColor ?? c.textSecondary),
           ),
           const SizedBox(height: 2),
-          Text(amount, maxLines: 1, style: context.text.headline.copyWith(color: c.textPrimary)),
+          Text(
+            amount,
+            maxLines: 1,
+            style: context.text.headline.copyWith(
+              color: c.textPrimary,
+              fontFeatures: AppText.tabularFigures,
+            ),
+          ),
           const SizedBox(height: 2),
           Text(
             footer,
@@ -350,6 +363,8 @@ class MonthBars extends StatelessWidget {
     required this.currency,
     required this.selected,
     required this.onSelect,
+    this.keyPrefix = 'insights-bar',
+    this.color,
     super.key,
   });
 
@@ -360,12 +375,19 @@ class MonthBars extends StatelessWidget {
   final String selected;
   final ValueChanged<String> onSelect;
 
+  /// Each bar's tap area is keyed `<keyPrefix>-YYYY-MM` (several charts on one screen).
+  final String keyPrefix;
+
+  /// Bar colour (a category's chart colour); the primary colour by default.
+  final Color? color;
+
   static const double _height = 156;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final c = context.colors;
+    final bar = color ?? c.primary;
     final locale = Localizations.localeOf(context).toString();
     final top = months.fold(0, (m, s) => s.minor > m ? s.minor : m);
     final maxY = top == 0 ? 1.0 : top.toDouble();
@@ -389,8 +411,8 @@ class MonthBars extends StatelessWidget {
                   toY: months[i].minor.toDouble(),
                   width: 14,
                   color: months[i].month == selected
-                      ? c.primary
-                      : c.primary.withValues(alpha: context.isDark ? 0.45 : 0.32),
+                      ? bar
+                      : bar.withValues(alpha: context.isDark ? 0.45 : 0.32),
                   borderRadius: AppRadii.allPill,
                   backDrawRodData: BackgroundBarChartRodData(
                     show: true,
@@ -427,7 +449,7 @@ class MonthBars extends StatelessWidget {
                           ),
                           excludeSemantics: true,
                           child: Pressable(
-                            key: Key('insights-bar-${m.month}'),
+                            key: Key('$keyPrefix-${m.month}'),
                             onTap: () => onSelect(m.month),
                             borderRadius: AppRadii.all16,
                             child: const SizedBox.expand(),
@@ -453,7 +475,7 @@ class MonthBars extends StatelessWidget {
                       maxLines: 1,
                       style: context.text.caption
                           .w(m.month == selected ? 700 : 500)
-                          .copyWith(color: m.month == selected ? c.textPrimary : c.textTertiary),
+                          .copyWith(color: m.month == selected ? c.textPrimary : c.textSecondary),
                     ),
                   ),
                 ),

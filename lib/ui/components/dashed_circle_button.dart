@@ -46,7 +46,7 @@ class _DashedCircleButtonState extends State<DashedCircleButton>
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
     final diameter = 120 * (1 + (scale - 1) * 0.5);
     void tap() {
-      HapticFeedback.selectionClick();
+      AppHaptics.selection();
       widget.onPressed();
     }
 
@@ -76,9 +76,7 @@ class _DashedCircleButtonState extends State<DashedCircleButton>
               Text(
                 widget.label,
                 textAlign: TextAlign.center,
-                style: context.text.button
-                    .w(600)
-                    .copyWith(color: color, fontSize: 20, height: 1.25),
+                style: context.text.headline.w(600).copyWith(color: color),
               ),
             ],
           ),

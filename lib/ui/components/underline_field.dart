@@ -68,20 +68,42 @@ class _UnderlineFieldState extends State<UnderlineField> {
   FocusNode? _ownFocus;
   FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
 
+  /// Whether the field is empty: only then may a long hint wrap (a wrapped hint keeps its height while
+  /// hidden, which left an empty line under typed text; R3-A, S-446).
+  bool _empty = true;
+
   @override
   void initState() {
     super.initState();
     _focus.addListener(_onFocus);
+    _empty = widget.controller?.text.isEmpty ?? true;
+    widget.controller?.addListener(_onText);
+  }
+
+  @override
+  void didUpdateWidget(UnderlineField old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller?.removeListener(_onText);
+      widget.controller?.addListener(_onText);
+      _empty = widget.controller?.text.isEmpty ?? true;
+    }
   }
 
   @override
   void dispose() {
     _focus.removeListener(_onFocus);
+    widget.controller?.removeListener(_onText);
     _ownFocus?.dispose();
     super.dispose();
   }
 
   void _onFocus() => setState(() {});
+
+  void _onText() {
+    final empty = widget.controller?.text.isEmpty ?? true;
+    if (empty != _empty) setState(() => _empty = empty);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +112,7 @@ class _UnderlineFieldState extends State<UnderlineField> {
     final hasError = widget.errorText != null;
     final lineColor = hasError ? c.oweText : (focused ? c.primary : c.divider);
     final l = AppLocalizations.of(context);
-    final inputStyle = context.text.body.copyWith(fontSize: 16, height: 1.35);
+    final inputStyle = context.text.input;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -141,7 +163,10 @@ class _UnderlineFieldState extends State<UnderlineField> {
                         border: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
                         hintText: widget.hint,
-                        hintStyle: inputStyle.copyWith(color: c.textTertiary),
+                        hintStyle: inputStyle.copyWith(color: c.textSecondary),
+                        // A long hint wraps instead of ending in "Type a name, t…" at large text, but
+                        // only while it shows (S-446).
+                        hintMaxLines: _empty ? 3 : 1,
                       ),
                     ),
                   ),
@@ -164,7 +189,7 @@ class _UnderlineFieldState extends State<UnderlineField> {
             liveRegion: true,
             child: Text(
               widget.errorText!,
-              style: context.text.caption.copyWith(color: c.oweText, fontSize: 13),
+              style: context.text.bodySmall.w(500).copyWith(color: c.oweText),
             ),
           ),
         ],

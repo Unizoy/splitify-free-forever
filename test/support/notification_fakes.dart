@@ -84,6 +84,10 @@ class FakeNotificationsRemote implements NotificationsRemote {
   }) async => const [];
 
   @override
+  Future<List<Map<String, Object?>>> changedSince(DateTime since, {int limit = 200}) async =>
+      const [];
+
+  @override
   Future<Map<String, Object?>?> settings() async => null;
 
   @override

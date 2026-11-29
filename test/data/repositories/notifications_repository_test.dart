@@ -44,6 +44,18 @@ class FakeNotificationsRemote implements NotificationsRemote {
     return matching.take(limit).toList();
   }
 
+  final since = <DateTime>[];
+
+  @override
+  Future<List<Map<String, Object?>>> changedSince(DateTime t, {int limit = 200}) async {
+    since.add(t);
+    if (fail != null) throw fail!;
+    bool after(Object? v) => v != null && DateTime.parse(v as String).isAfter(t);
+    final matching = rows.where((r) => after(r['created_at']) || after(r['read_at'])).toList()
+      ..sort((a, b) => (a['seq']! as int).compareTo(b['seq']! as int));
+    return matching.take(limit).toList();
+  }
+
   @override
   Future<Map<String, Object?>?> settings() async {
     settingsCalls++;
@@ -152,6 +164,33 @@ void main() {
         expect((await all()).length, 251);
       },
     );
+
+    test('R4 a row committed late with a seq below the cursor still arrives (S-464)', () async {
+      String at(int minute) => DateTime.utc(2026, 11, 28, 10, minute).toIso8601String();
+      remote.rows.addAll([row(10, createdAt: at(0)), row(12, createdAt: at(1))]);
+      await repo.refresh();
+      // Seq 11 was taken by a transaction that committed after the phone read seq 12; a read mark made on
+      // another phone (seq 13, committed late too) re-reads an old row.
+      remote.rows.add(row(11, createdAt: at(0)));
+      remote.rows.add(row(13, createdAt: at(1), readAt: at(2), id: 'n10'));
+      remote.rows.removeWhere((r) => r['seq'] == 10);
+      remote.rows.add(row(14, createdAt: at(3)));
+      await repo.refresh();
+      expect((await all()).map((n) => n.seq), containsAll([11, 12, 13, 14]));
+      expect((await one('n10')).readAt, at(2));
+      expect(
+        remote.since.last,
+        DateTime.utc(2026, 11, 28, 9, 46),
+        reason: 'newest stored time minus 15 min',
+      );
+      // Rows older than the window are not read again.
+      remote.rows.add(row(15, createdAt: DateTime.utc(2026, 11, 28, 12).toIso8601String()));
+      await repo.refresh();
+      remote.rows.add(row(9, createdAt: at(0)));
+      await repo.refresh();
+      expect(remote.since.last, DateTime.utc(2026, 11, 28, 11, 45));
+      expect((await all()).map((n) => n.seq), isNot(contains(9)));
+    });
 
     test('an empty page ends paging; nothing new keeps the cache', () async {
       remote.rows.add(row(1));

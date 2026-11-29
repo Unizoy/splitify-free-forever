@@ -241,7 +241,9 @@ void main() {
       expect(find.text('3 members'), findsOneWidget);
       expect(find.byType(ExpenseList), findsOneWidget); // phase 08 Expenses tab
       await settle(tester);
-      expect(_key('expenses-empty-add'), findsOneWidget);
+      // D-033: one Add expense on the page (the bar), not a second one in the empty list.
+      expect(_key('expenses-empty-add'), findsNothing);
+      expect(_key('group-add-expense'), findsOneWidget);
       expect(find.byType(SyncMarker), findsOneWidget);
       await tester.tap(find.text('Balances'));
       await settle(tester);
@@ -420,10 +422,12 @@ void main() {
       await _tap(tester, 'member-m3');
       expect(_key('member-rename'), findsOneWidget);
       expect(_key('member-unlink'), findsNothing);
-      await tester.tapAt(const Offset(200, 40));
+      Navigator.of(tester.element(_key('member-rename'))).pop();
       await settle(tester);
 
-      // Me: no unlink, Leave instead of Remove.
+      // Me: no unlink, Leave instead of Remove (my row is above: scroll back up first).
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
+      await settle(tester);
       await _tap(tester, 'member-m1');
       expect(_key('member-unlink'), findsNothing);
       expect(_key('member-remove'), findsNothing);

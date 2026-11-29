@@ -1,8 +1,11 @@
+import 'dart:isolate';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:splitify/data/data_providers.dart';
 import 'package:splitify/data/local/app_database.dart';
 import 'package:splitify/data/repositories/ledger_repository.dart';
 import 'package:splitify/domain/rules/expense_categories.dart';
+import 'package:splitify/domain/rules/group_rules.dart';
 import 'package:splitify/features/auth/application/auth_providers.dart' show profileProvider;
 import 'package:splitify/features/balances/application/balance_views.dart' show decodeMinorMap;
 import 'package:splitify/features/balances/application/balances_providers.dart';
@@ -43,6 +46,10 @@ class InsightsView {
     required this.months,
     required this.currentMonth,
     this.group,
+    this.categoryTrends = const {},
+    this.whoPaid = const [],
+    this.memberNames = const {},
+    this.meMemberId,
   });
 
   final InsightsMode mode;
@@ -64,6 +71,19 @@ class InsightsView {
 
   /// `YYYY-MM` of today.
   final String currentMonth;
+
+  /// Each top-level category's last 12 months in [currency] (D-034 "Category over time"), oldest first.
+  final Map<String, List<MonthSpend>> categoryTrends;
+
+  /// Group mode: each member's paid against share over the last 12 months (D-034 "Who paid"), in fixed
+  /// member order; empty in Me mode.
+  final List<MemberTrend> whoPaid;
+
+  /// Member names of the group shown (removed members too).
+  final Map<String, String> memberNames;
+
+  /// My member id in the group shown, if any.
+  final String? meMemberId;
 
   SpendingSummary get summary => spending.summary;
 
@@ -89,10 +109,12 @@ InsightExpense insightExpenseOf(LocalExpense e) => InsightExpense(
   currency: e.currency.trim(),
   total: e.total,
   owed: decodeMinorMap(e.shares),
+  paid: decodeMinorMap(e.payers),
   deleted: e.deletedAt != null,
   fxCurrency: e.fxCurrency?.trim(),
   fxTotal: e.fxTotal,
   fxOwed: e.fxShares == null ? null : decodeMinorMap(e.fxShares!),
+  fxPaid: e.fxPayers == null ? null : decodeMinorMap(e.fxPayers!),
 );
 
 /// My member id in [ledger] (linked to [userId], not removed), or null.
@@ -104,7 +126,7 @@ String? myMemberIdIn(GroupLedger ledger, String? userId) => userId == null
 List<InsightsGroup> insightsGroupsOf(List<GroupLedger> ledgers) {
   final out = [
     for (final l in ledgers)
-      if (l.group.type != 'direct')
+      if (!GroupRules.isHidden(l.group.type))
         InsightsGroup(
           id: l.group.id,
           name: l.group.name,
@@ -186,6 +208,7 @@ InsightsView insightsViewOf(
     currency,
     categoryOf: ExpenseCategories.parentOf,
   );
+  final groupLedger = group == null || query.mode != InsightsMode.group ? null : picked.firstOrNull;
   return InsightsView(
     mode: query.mode,
     group: group,
@@ -194,8 +217,34 @@ InsightsView insightsViewOf(
     spending: spending,
     months: spending.summary.lastMonths(year: today.year, month: today.month),
     currentMonth: monthKey(today.year, today.month),
+    categoryTrends: categoryTrends(
+      inputs,
+      scope,
+      currency,
+      categoryOf: ExpenseCategories.parentOf,
+      year: today.year,
+      month: today.month,
+    ),
+    whoPaid: groupLedger == null
+        ? const []
+        : paidShareMonths(
+            inputs,
+            currency,
+            order: [for (final m in groupLedger.members) m.id],
+            year: today.year,
+            month: today.month,
+          ),
+    memberNames: {
+      for (final l in picked)
+        for (final m in l.members) m.id: m.displayName,
+    },
+    meMemberId: groupLedger == null ? null : myMemberIdIn(groupLedger, userId),
   );
 }
+
+/// From this many expenses on, the numbers are worked out on another isolate (S-455): ~5,000 expenses took
+/// ~300 ms of one frame on the emulator. Smaller phones' data stays on the UI isolate (no copy, no wait).
+const insightsIsolateMin = 1500;
 
 /// The Insights screen's data from the phone's database (works offline; rule 3).
 final insightsProvider = Provider.autoDispose.family<AsyncValue<InsightsView>, InsightsQuery>((
@@ -206,9 +255,28 @@ final insightsProvider = Provider.autoDispose.family<AsyncValue<InsightsView>, I
   // Expense dates are local calendar dates, so the current month is the local one.
   final today = ref.watch(clockProvider).now().toLocal();
   final currency = ref.watch(profileProvider).value?.defaultCurrency ?? 'INR';
-  return ref
-      .watch(allLedgersProvider)
-      .whenData(
-        (ls) => insightsViewOf(ls, query, userId: uid, defaultCurrency: currency, today: today),
-      );
+  final ledgers = ref.watch(allLedgersProvider);
+  final ls = ledgers.value;
+  if (ls != null && ls.fold(0, (n, l) => n + l.expenses.length) >= insightsIsolateMin) {
+    return ref.watch(_insightsOffThreadProvider(query));
+  }
+  return ledgers.whenData(
+    (ls) => insightsViewOf(ls, query, userId: uid, defaultCurrency: currency, today: today),
+  );
+});
+
+/// [insightsViewOf] on another isolate for big ledgers; the screen keeps the last numbers while new ones
+/// come (`AsyncValue.value` during a reload).
+final _insightsOffThreadProvider = FutureProvider.autoDispose.family<InsightsView, InsightsQuery>((
+  ref,
+  query,
+) async {
+  final uid = ref.watch(currentUserIdProvider);
+  final today = ref.watch(clockProvider).now().toLocal();
+  final currency = ref.watch(profileProvider).value?.defaultCurrency ?? 'INR';
+  final ls = await ref.watch(allLedgersProvider.future);
+  return Isolate.run(
+    () => insightsViewOf(ls, query, userId: uid, defaultCurrency: currency, today: today),
+    debugName: 'insights',
+  );
 });

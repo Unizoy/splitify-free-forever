@@ -7,12 +7,14 @@ import 'package:splitify/data/repositories/profile_repository.dart';
 import 'package:splitify/features/account/presentation/profile_form.dart';
 import 'package:splitify/features/auth/application/auth_providers.dart';
 import 'package:splitify/features/auth/application/pending_join.dart';
+import 'package:splitify/features/auth/application/sign_in_controller.dart';
 import 'package:splitify/features/auth/presentation/auth_page.dart';
 import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/components/components.dart';
 import 'package:splitify/ui/theme/theme.dart';
 
-/// First sign-in (`/sign-in/profile`): confirm the name, optionally add a UPI ID.
+/// First sign-in (`/sign-in/profile`), as short as possible (D-033): the name (prefilled from the sign-in)
+/// and Continue; the UPI ID stays behind "Add a UPI ID (optional)" until tapped.
 class ProfileConfirmScreen extends ConsumerStatefulWidget {
   const ProfileConfirmScreen({super.key});
 
@@ -71,7 +73,17 @@ class _ProfileConfirmScreenState extends ConsumerState<ProfileConfirmScreen> {
         ring: true,
       ),
       children: [
-        ProfileFields(draft: draft, showCurrency: false),
+        // S-503: the email code opened the account that already signs in with Google (one-time).
+        if (ref.watch(signInControllerProvider.select((s) => s.googleLinked))) ...[
+          AuthMessage(l.googleLinkedNotice, error: false),
+          const SizedBox(height: AppSpacing.s6),
+        ],
+        ProfileFields(
+          draft: draft,
+          showCurrency: false,
+          collapseUpi: true,
+          onSubmitted: () => unawaited(_continue()),
+        ),
         const SizedBox(height: AppSpacing.s8),
         PillButton(
           key: const Key('profile-continue'),

@@ -10,7 +10,10 @@ $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 Set-Location $repo
 . "$repo\tool\env.ps1"
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-$app = 'com.unizoy.splitify'
+# Side by side (final QA, S-409): the test copy is com.unizoy.splitify.qa (SPLITIFY_APP_ID_SUFFIX, S-310) and the
+# flutter tool must not uninstall at the end (it would remove the BASE id, the owner's store build).
+if (-not $env:SPLITIFY_APP_ID_SUFFIX) { $env:SPLITIFY_APP_ID_SUFFIX = '.qa' }
+$app = "com.unizoy.splitify$env:SPLITIFY_APP_ID_SUFFIX"
 $artifacts = 'C:\Users\mohit\OneDrive\Desktop\theCode\splitify-artifacts'
 $out = Join-Path $artifacts "phase-$Phase"
 $lock = Join-Path $artifacts 'emulator.lock'
@@ -23,6 +26,12 @@ if (-not $NoLock) {
     catch { if ((Get-Date) -gt $end) { throw 'emulator lock not free after 40 min' }; Start-Sleep 30 }
   }
   Write-Host 'emulator lock taken'
+}
+# `flutter drive` has no --no-uninstall: when it ends it runs `adb uninstall` on the BASE id (seen in final QA,
+# S-409), so it must never run while the owner's store build com.unizoy.splitify is on the device.
+if (-not $SkipDrive -and ((& $adb shell pm list packages) -contains 'package:com.unizoy.splitify')) {
+  Write-Host 'com.unizoy.splitify is installed: flutter drive would uninstall it, so the drive part is SKIPPED.'
+  $SkipDrive = $true
 }
 try {
   if (-not $SkipDrive) {

@@ -22,7 +22,7 @@ Navigation: `go_router` with a `StatefulShellRoute` for the 4 tabs; deep links `
 | `/expense/new?group=` , `/expense/:id/edit` | Add/edit expense stepper | 532, 534 |
 | `/expense/:id` | Expense detail + comments | 712 layout, 636 composer |
 | `/expense/:id/history`, `/payment/:id/history` | Edit history | 646 rows |
-| `/settle?group=&member=` | Settle up (record / Pay via UPI) | 712 sticky bar, 646 gauge |
+| `/settle?group=&from=&to=&currency=` | Record a payment (one screen, Pay via UPI, D-033) | 712 sticky bar |
 | `/friends/:userId` | Friend page | 542 header |
 | `/notifications` | Bell list | 646 |
 | `/search` | Search | 438 search pill |
@@ -65,23 +65,47 @@ OverlapSheet with `FolderTabs` Expenses · Balances · Totals:
 - **Totals:** total spent, per person paid/share, link to Insights.
 Bottom: `StickyActionBar` with amber "Add expense" and secondary "Settle up".
 
-### Add expense (`/expense/new`) — StepHeader 532/534
-Steps (icons): **Amount · Paid by · Split · Details · Review**. Header pill shows group name + "Saved offline"
-when no network.
-1. Amount: huge centred amount (amountHero) with currency chip; custom keypad; description UnderlineField.
-2. Paid by: OptionTiles of members (you first) + "Multiple people" → payer amounts.
-3. Split: split-type segmented row; member rows per type; live footer.
-4. Details: category IconChips grid, date (calendar like 534), notes, receipt (photo pill), repeat.
-5. Review: sentence summary "Paid by **you** and split **equally** between 4" + per-person list + amber
-   "Save expense". Success: small Celebration-lite (check draw) then back to group.
-Fast path: from step 1 "Save" button available once amount+description set (uses defaults: you paid, default split)
-— most expenses take one screen.
+### Add expense (`/expense/new`, `/expense/:id/edit`) — one screen like Splitwise (D-032)
+App bar: back (asks "Discard this expense?" in an app sheet once anything was typed), title "Add expense" /
+"Edit expense" / "Edit future copies", and Save (enabled only when valid). Then, top to bottom:
+1. "With you and" + the group chip (the friend's avatar and name for a friend expense); "saved offline" pill.
+2. Category icon button (opens the category picker sheet; the small AUTO tag while the description picked it,
+   D-028) + description UnderlineField (system text keyboard, sentence case; required).
+3. Currency chip (currency picker) + large amount field on the system number keyboard (no custom keypad, so only
+   one keyboard is ever up); text → integer minor units via `AmountExpression`.
+4. One pill "Paid by You · split equally" with the live line under it ("3 people · ₹400 each", or in red what is
+   left); tapping opens one sheet with the payer chips (+ "Multiple people" amounts) and the split editors.
+5. Bottom toolbar (stays above the keyboard): Date (calendar sheet, today in local time), Notes, Receipt, Repeat
+   chips that open sheets, and the amber full-width "Save expense". Save with a problem shows the inline errors and
+   points at the first one (description → amount → sheet → notes → repeat). Success: Celebration-lite check, then
+   back to the group.
 
-### Settle up (`/settle`) — 712 + 646
-Header "Settle up" serif; person row (avatar → arrow → avatar); amount (editable, prefilled); `ArcGauge` showing
-how much of the total owed this payment settles; method chips (Cash · UPI · Bank · Other); date; note.
-Sticky bar: if INR + VPA: amber "Pay ₹500 via UPI" and text button "Record cash payment"; else amber
-"Record payment". After UPI return → sheet "Did it go through?" → Mark as paid → Celebration ("all *settled*").
+### Settle up → Record a payment (`/settle`) — one screen like Splitwise (D-033)
+**Settle up** (group page, Groups home): one balance → Record a payment opens at once, prefilled; several → a sheet
+"Pick a balance to settle": per currency (main first), my balances first, biggest first; each row = the other
+person's avatar, name, "you owe ₹400" / "owes you ₹400" (a pair without me: "owes Rahul ₹400"), chevron; then
+"Record a different payment". Nothing owed → "Everyone in this group is settled up." + "Record a payment".
+**Record a payment** (same layout language as add expense): app bar "Record a payment" / "Edit payment"; "In
+[group]" chip (+ "Not synced yet" offline); payer avatar → arrow (swaps) → receiver avatar (tap = pick someone),
+"You paid Asha"; currency chip + big amount on the phone's number keyboard, prefilled with what is owed; a pill
+"Settles all of ₹400" / "Part of the ₹400 owed · ₹250 left after this" / "More than the ₹400 owed · ₹100 more than
+owed" / "Nothing owed right now" (+ "Pay all ₹400" chip); toolbar chips Date · Note · Method (sheets) and the
+action above the keyboard: INR + I pay + payee has a UPI ID → amber "Pay ₹400 via UPI" + quiet "Record cash
+payment" (label follows the method); otherwise amber "Record cash payment". Inline errors, discard question
+after a change. After UPI return → sheet "Did it go through?" (copy UPI ID / amount / QR) → Mark as paid. The form
+closes; a short Celebration ("all *settled*", 1.4 s, tap skips) plays when we are square in every currency.
+
+### Record a loan (`/loan/new`, `/loan/:id/edit`) — one screen (D-033)
+"In [group]"; loan icon + "What for?" (optional); currency chip + amount (number keyboard, focused on a new loan);
+pill "You lent Asha · Asha will owe you ₹500" → sheet "Who lent whom?" (I lent / I borrowed, people; picking
+closes); toolbar Date · Notes; amber "Save loan" above the keyboard; inline errors; discard question.
+
+### Payment detail (`/payment/:id`) — compact (D-033)
+Cover hero with back / edit / delete: small avatars → "You paid Asha" → serif amount. Body: one "Cash · 21 Nov 2026"
+row, conversion, note, History, "Added by …", comments with the composer pinned.
+
+### Default split — a sheet from group settings (D-033)
+Equal / % / shares picker, member rows, live footer, Save (closes the sheet, "Default split saved").
 
 ### Account (`/account`) — 542 + 614/623
 Top right gear opens the **Account settings** sheet. Centre: large initials/photo avatar (96 dp) flanked by
@@ -91,14 +115,37 @@ Settings sheet: AccordionCards **Profile** (name, photo, UPI ID, default currenc
 notifications), **Security** (app lock); DashedListRows: Sync & storage, Deleted groups, Import from Splitwise,
 About & licences, Sign out, Delete account; footer "Version x.y.z (code)".
 
-### Join (`/join`) — 532 + 602
-Question "Join a group" (headline); OptionTiles "Enter code" / "Scan QR"; code UnderlineField with auto dash;
-preview card (cover + name + members); claim step: `AvatarCarousel` of unclaimed name-only members inside the ring +
-"I'm new here" pill; black "Join group" CTA.
+### Create / edit group (`/groups/new`, `/groups/:id/edit`) — one screen like Splitwise (D-033)
+App bar (back, "New group"/"Edit group"); cover tile with a camera badge beside the name field (tile → sheet:
+generated / photo); type IconChips (Trip, Home, Couple, Other); main currency row; MEMBERS: you (owner) or the
+current members, people typed here (name-only, × to remove), "Add people" field with + (keyboard Done adds and
+keeps focus), "Invite with a link or QR" (new group: saves, then shows the invite sheet over the group page);
+Save / "Create group" above the keyboard. A name left in the people field is added on Save; back asks to discard
+only after a change.
+
+### Group settings (`/groups/:id/settings`) — Splitwise-like list (D-033)
+Group row (cover, name, "Trip · INR"; tap = edit screen) → MEMBERS: "Add people to group" (name sheet), "Invite
+via link or QR" (invite sheet), member rows (sheet: rename / unlink / remove or leave) → SETTINGS: default split (sheet),
+simplify debts → DATA: export CSV, import from Splitwise, deleted items → archive, leave, delete (each confirmed).
+Invite sheet: QR, code + copy, link + "Copy link", Share invite, Reset code.
+
+### Join (`/join`) — 532 + 602, minimal (D-033)
+App bar "Join a group"; one code UnderlineField (auto dash; takes a pasted link or the whole shared message) with
+"Paste" and "Scan QR" chips; a pasted/scanned code is looked up at once, a typed one on "Find group" (above the
+keyboard); preview: cover, group name, member count; claim step: `AvatarCarousel` of unclaimed name-only members +
+"I'm new here"; "Join group" / "Join as …" CTA. Signed out, the code is kept through sign-in (S-283).
 
 ### Others (brief)
-- **Friends:** search pill; list of friends with avatar, total chip (owed/owe/settled per currency); amber
-  "Add friend expense".
+- **Friends:** search pill + "Add friend" (top right: one sheet, name → Add friend / Add and invite with a link);
+  list of friends with avatar, total chip (owed/owe/settled per currency); amber "Add friend expense" (opens the
+  editor at once; "With you and" picks the friend). Friend page
+  (D-033): compact hero (56 dp avatar, total pill), Settle up + Remind under it, by-group rows, shared items, Add
+  expense at the bottom.
+- **Profile (D-033):** one screen — avatar with camera badge (tap = new photo; the saved photo shows), name, UPI ID
+  with the scan button inside the field (format checked on leaving it), default currency, Save above the keyboard.
+  First-run confirm: name + Continue; UPI behind "Add a UPI ID (optional)".
+- **Import from Splitwise (D-033):** file → one setup screen (file card with Change; Account entry: "Import into"
+  New group named after the file or one of my groups; who is who) → preview with the totals check → done.
 - **Activity:** header with bell (badge); filter IconChips; day headers; rows (actor avatar, sentence, time,
   amount); BlobBackground empty state.
 - **Expense detail:** category hero band, serif amount, paid/owe rows, receipt thumbnail, "History" link, comments
@@ -113,8 +160,9 @@ preview card (cover + name + members); claim step: `AvatarCarousel` of unclaimed
 
 1. **First run:** welcome → sign-in (Google or email code) → profile name confirm (+ optional UPI) → notification
    pre-prompt → Groups (empty) → Create group.
-2. **Add expense:** group → Add expense → amount → (defaults) → Save → row appears with SyncMarker → marker clears
+2. **Add expense:** group → Add expense → description + amount → (defaults) → Save → row appears with SyncMarker → marker clears
    after sync.
-3. **Settle up:** group Balances row "You owe Asha ₹500" → Settle → Pay via UPI → chooser → return → Mark as paid.
-4. **Join:** Groups → Join → scan/enter → preview → claim "Rahul" → group opens.
+3. **Settle up:** group → Settle up → pick "Asha · you owe ₹500" (skipped when it is the only balance) → Record a
+   payment prefilled → Pay via UPI → chooser → return → Mark as paid (or "Record cash payment").
+4. **Join:** Groups → Join → paste/scan/enter → preview → claim "Rahul" → group opens.
 5. **Offline:** airplane mode → add/edit/delete → markers → back online → markers clear, other member sees changes.

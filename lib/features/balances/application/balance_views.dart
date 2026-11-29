@@ -6,6 +6,7 @@ import 'package:splitify/core/money/money_error.dart' show MoneyError;
 import 'package:splitify/data/local/app_database.dart';
 import 'package:splitify/data/remote/balances_remote.dart';
 import 'package:splitify/data/repositories/ledger_repository.dart';
+import 'package:splitify/features/friends/application/friend_identity.dart';
 
 final _log = Logger('balances');
 
@@ -31,9 +32,20 @@ List<String> orderCurrencies(Iterable<String> codes, String first) {
 
 /// `{"member": minor}` JSON of an expense's payers/shares.
 Map<String, int> decodeMinorMap(String json) {
+  final hit = _minorMaps[json];
+  if (hit != null) return hit;
   final m = jsonDecode(json) as Map<String, Object?>;
-  return {for (final e in m.entries) e.key: (e.value! as num).toInt()};
+  final out = Map<String, int>.unmodifiable({
+    for (final e in m.entries) e.key: (e.value! as num).toInt(),
+  });
+  if (_minorMaps.length >= 20000) _minorMaps.clear();
+  return _minorMaps[json] = out;
 }
+
+/// Decoded payer / share maps by their JSON text (S-455): balances, totals, Insights and the account card
+/// all read the same rows again after every change; the same text decodes once. Read-only maps; cleared
+/// when it gets big.
+final _minorMaps = <String, Map<String, int>>{};
 
 /// One group's balances as the screens show them (05 §5): per currency nets, original pairs and
 /// simplified transfers, plus who "me" is and whether the numbers include unsynced rows.
@@ -272,6 +284,8 @@ MyBalances myBalancesOf(List<GroupBalances> groups) {
   final totals = <String, int>{};
   final byGroup = <String, Map<String, int>>{};
   final people = <String, ({String name, String seed, Map<String, int> balances})>{};
+  // One person is one key, also when picked into a several-friends group (S-421).
+  final byId = membersById([for (final g in groups) g.members]);
   for (final g in groups) {
     final me = g.meId;
     if (me == null) continue;
@@ -292,7 +306,7 @@ MyBalances myBalancesOf(List<GroupBalances> groups) {
           continue;
         }
         final m = g.member(other);
-        final key = m?.userId != null ? 'u:${m!.userId}' : 'm:$other';
+        final key = m == null ? 'm:$other' : friendKeyIn(m, byId);
         final p = people.putIfAbsent(
           key,
           () => (name: g.nameOf(other), seed: other, balances: <String, int>{}),

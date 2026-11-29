@@ -8,15 +8,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:splitify/core/config/preferences.dart';
 import 'package:splitify/data/data_providers.dart';
 import 'package:splitify/data/local/app_database.dart';
+import 'package:splitify/data/local/sign_in_memory.dart';
 import 'package:splitify/data/remote/remote_providers.dart';
 import 'package:splitify/data/repositories/auth_repository.dart';
 import 'package:splitify/data/repositories/profile_repository.dart';
+import 'package:splitify/data/sync/network_status.dart';
 import 'package:splitify/features/auth/application/auth_providers.dart';
 import 'package:splitify/features/auth/application/sign_in_controller.dart';
 import 'package:splitify/l10n/app_localizations.dart';
 
 import '../../../data/sync/sync_fakes.dart' show FakeRemoteApi, appliedAll;
 import '../../../support/fakes.dart';
+
+class _Network implements NetworkStatus {
+  bool online = true;
+
+  @override
+  Stream<bool> watch() => const Stream.empty();
+
+  @override
+  Future<bool> isOnline() async => online;
+}
 
 void main() {
   late FakeAuthRepository auth;
@@ -26,8 +38,10 @@ void main() {
   late SharedPreferences prefs;
   late AppDatabase db;
   late FakeRemoteApi server;
+  late _Network network;
 
   setUp(() async {
+    network = _Network();
     FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({'theme_mode': 'dark'});
     prefs = await SharedPreferences.getInstance();
@@ -46,6 +60,7 @@ void main() {
         profileRemoteProvider.overrideWithValue(remote),
         clockProvider.overrideWithValue(clock),
         e2ePasswordProvider.overrideWithValue('pw'),
+        networkStatusProvider.overrideWithValue(network),
       ],
     );
     addTearDown(c.dispose);
@@ -107,6 +122,78 @@ void main() {
     expect(await ctl().google(), isTrue);
     expect(await ctl().devSignIn('e2e-a'), isTrue);
     expect(auth.calls.last, 'password:e2e-a@splitify.test');
+  });
+
+  test('S-500 a Google failure is its own message; nothing leaves the spinner on', () async {
+    auth.fail = const AuthFailure(AuthFailureCode.notConfigured);
+    expect(await ctl().google(), isFalse);
+    expect(st().googleFailure, AuthFailureCode.notConfigured);
+    expect(st().failure, isNull, reason: 'not an error of the email field');
+    expect(st().busy, isFalse);
+    auth.googleError = StateError('plugin blew up');
+    expect(await ctl().google(), isFalse);
+    expect(st().googleFailure, AuthFailureCode.unknown);
+    expect(st().busy, isFalse);
+    auth.fail = const AuthFailure(AuthFailureCode.cancelled);
+    expect(await ctl().google(), isFalse);
+    expect(st().googleFailure, isNull, reason: 'closing the sheet is quiet');
+    auth.fail = const AuthFailure(AuthFailureCode.unknown);
+    await ctl().google();
+    ctl().clearFailure();
+    expect(st().googleFailure, isNull, reason: 'typing an email clears it');
+  });
+
+  test('S-500 offline: Google says so without opening the sheet', () async {
+    network.online = false;
+    expect(await ctl().google(), isFalse);
+    expect(st().googleFailure, AuthFailureCode.offline);
+    expect(auth.calls, isNot(contains('google')));
+    network.online = true;
+    expect(await ctl().google(), isTrue);
+  });
+
+  test('S-500 Google failure copy', () async {
+    final l = await AppLocalizations.delegate.load(const Locale('en'));
+    expect(
+      googleFailureText(l, AuthFailureCode.notConfigured),
+      "Google sign-in isn't set up for this version of the app. Use the email code instead.",
+    );
+    expect(googleFailureText(l, AuthFailureCode.offline), l.authErrorOffline);
+    const other = "Couldn't sign in with Google. Try again or use the email code.";
+    expect(googleFailureText(l, AuthFailureCode.unknown), other);
+    expect(googleFailureText(l, AuthFailureCode.tooManyTries), other);
+  });
+
+  test('S-502 the phone remembers Google per email (hashed), across sign-out', () async {
+    final memory = c.read(signInMemoryProvider);
+    expect(memory.usedGoogle('g@splitify.test'), isFalse);
+    expect(await ctl().google(), isTrue);
+    expect(memory.usedGoogle(' G@Splitify.test '), isTrue);
+    expect(memory.usedGoogle('asha@splitify.test'), isFalse);
+    expect(prefs.getStringList(SignInMemory.googleKey).toString(), isNot(contains('splitify')));
+    await c.read(accountActionsProvider).signOut();
+    expect(memory.usedGoogle('g@splitify.test'), isTrue, reason: 'kept on sign-out');
+    // Deleting the account forgets it.
+    expect(await ctl().google(), isTrue);
+    await c.read(accountActionsProvider).deleteAccount();
+    expect(memory.usedGoogle('g@splitify.test'), isFalse);
+  });
+
+  test('S-503 email code into a Google-linked account: a one-time notice', () async {
+    auth.verifyProviders = const {'email', 'google'};
+    await ctl().sendCode('asha@splitify.test');
+    expect(await ctl().verify('123456'), isTrue);
+    expect(st().googleLinked, isTrue);
+    expect(c.read(signInMemoryProvider).usedGoogle('asha@splitify.test'), isTrue);
+    await auth.signOut();
+    await ctl().sendCode('asha@splitify.test');
+    expect(st().googleLinked, isFalse, reason: 'a new sign-in starts without it');
+    expect(await ctl().verify('123456'), isTrue);
+    expect(st().googleLinked, isFalse, reason: 'once per email on this phone');
+    auth.verifyProviders = const {'email'};
+    await ctl().sendCode('ravi@splitify.test');
+    expect(await ctl().verify('123456'), isTrue);
+    expect(st().googleLinked, isFalse, reason: 'an email-only account');
   });
 
   test('TC-B1-02 every failure maps to friendly copy', () async {

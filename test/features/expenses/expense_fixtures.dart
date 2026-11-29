@@ -9,6 +9,7 @@ import 'package:splitify/core/money/split.dart';
 import 'package:splitify/data/data_providers.dart';
 import 'package:splitify/data/local/app_database.dart';
 import 'package:splitify/data/sync/sync_types.dart';
+import 'package:splitify/features/expenses/application/category_trend.dart';
 import 'package:splitify/features/expenses/application/default_split_controller.dart';
 import 'package:splitify/features/expenses/application/expense_draft.dart';
 import 'package:splitify/features/expenses/application/expense_editor_controller.dart';
@@ -18,6 +19,8 @@ import 'package:splitify/features/payments/application/payment_providers.dart';
 import 'package:splitify/features/recurring/application/recurring_providers.dart'
     show expenseRecurringProvider;
 import 'package:splitify/features/recurring/application/repeat_draft.dart';
+import 'package:splitify/features/expenses/presentation/editor/with_picker.dart'
+    show WithTarget, withTargetsProvider;
 import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/theme/theme.dart';
 import 'package:splitify/features/groups/application/groups_providers.dart'
@@ -237,13 +240,19 @@ List<ExpenseView> sampleViews() => [
   ),
 ];
 
-/// Overrides that keep the screens off the database and network.
-List<Override> baseOverrides() => [
+/// Overrides that keep the screens off the database and network. [targets]: the "With you and" groups
+/// and friends (D-033).
+List<Override> baseOverrides({List<WithTarget> targets = const []}) => [
   clockProvider.overrideWithValue(FakeClock(DateTime(2026, 11, 21, 10))),
   syncOfflineProvider.overrideWith((ref) => Stream.value(false)),
   currentUserIdProvider.overrideWithValue('u1'),
   // Phase 09: the Expenses tab also lists payments; none in these fixtures.
   groupPaymentViewsProvider(gid).overrideWithValue(const AsyncData([])),
+  // D-033 "With you and": recent groups and friends come from every group's ledger; none here.
+  withTargetsProvider.overrideWithValue(targets),
+  // D-034 A6: the expense page's category trend reads every ledger; none here (goldens that show the
+  // card override it again in a nested ProviderScope).
+  categoryTrendProvider.overrideWith((ref, q) => null),
 ];
 
 /// Themed app around [child] (no router).
@@ -253,34 +262,67 @@ Widget expenseApp(
   ThemeMode mode = ThemeMode.light,
   double scale = 1,
   Size size = const Size(412, 915),
+  List<WithTarget> targets = const [],
 }) {
   return SizedBox.fromSize(
     size: size,
     child: ProviderScope(
-      overrides: [...baseOverrides(), ...overrides],
-      child: MediaQuery(
-        data: MediaQueryData(
-          size: size,
-          padding: const EdgeInsets.only(top: 24, bottom: 16),
-          textScaler: TextScaler.linear(scale),
-        ),
-        child: MaterialApp(
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: mode,
-          debugShowCheckedModeBanner: false,
-          home: child,
+      overrides: [
+        ...baseOverrides(targets: targets),
+        ...overrides,
+      ],
+      // The test view's keyboard inset passes through (D-032 keyboard tests); goldens have none.
+      child: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQueryData(
+            size: size,
+            padding: const EdgeInsets.only(top: 24, bottom: 16),
+            viewInsets: MediaQuery.maybeViewInsetsOf(context) ?? EdgeInsets.zero,
+            textScaler: TextScaler.linear(scale),
+          ),
+          child: MaterialApp(
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: mode,
+            debugShowCheckedModeBanner: false,
+            home: child,
+          ),
         ),
       ),
     ),
   );
+}
+
+/// "With you and" samples (D-033): the trip (newest), our friend group with Asha, a flat and the office.
+List<WithTarget> sampleTargets() {
+  LocalGroup g(String id, String name, String type) =>
+      sampleGroup().copyWith(id: id, name: name, type: type);
+  return [
+    WithTarget(group: sampleGroup(), name: 'Goa trip', lastUsed: DateTime(2026, 11, 21)),
+    WithTarget(
+      group: g('g-asha', 'Mohit & Asha', 'direct'),
+      name: 'Asha Rao',
+      lastUsed: DateTime(2026, 11, 20),
+      friendSeed: 'm2',
+    ),
+    WithTarget(
+      group: g('g-flat', 'Flat 4B', 'home'),
+      name: 'Flat 4B',
+      lastUsed: DateTime(2026, 11, 2),
+    ),
+    WithTarget(
+      group: g('g-office', 'Office lunches', 'other'),
+      name: 'Office lunches',
+      lastUsed: DateTime(2026, 10, 9),
+    ),
+  ];
 }
 
 /// The detail screen reads the expense's repeat rule (#12) from the database; goldens have none.

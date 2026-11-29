@@ -121,7 +121,12 @@ void main() {
   testWidgets('phase 07 screens for the UI review', (t) async {
     await show(t, Routes.groups, _listData());
     await hold(t, 'groups-list');
-    await t.drag(find.byType(Scrollable).first, const Offset(0, -600));
+    // The Groups home is a lazy sliver list under a taller hero now (S-454, R3-A): scroll until the row is built.
+    await t.scrollUntilVisible(
+      find.byKey(const Key('groups-archived')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tap(t, 'groups-archived');
     await hold(t, 'groups-list-archived');
 

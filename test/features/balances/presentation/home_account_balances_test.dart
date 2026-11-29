@@ -83,6 +83,13 @@ String _pill(WidgetTester t, String key) => t.widget<StatusPill>(_key(key)).labe
 
 GroupCoverCard _card(WidgetTester t, String id) => t.widget<GroupCoverCard>(_key('group-card-$id'));
 
+/// Scrolls the page up by about one card row: the grid is lazy (S-454), so cards past the first screen
+/// are only built once they come near it.
+Future<void> _showSecondRow(WidgetTester t) async {
+  await t.drag(find.byType(Scrollable).first, const Offset(0, -400));
+  await settle(t);
+}
+
 void main() {
   group('Groups home glass card', () {
     // TC-15-01
@@ -149,6 +156,7 @@ void main() {
         '/groups',
         overrides: _data(groups: [_goa, _flat, _calm], my: myOwed),
       );
+      await _showSecondRow(t);
       expect(_card(t, gid).statusLabel, 'You are owed');
       expect(_card(t, gid).amountText, '₹900');
       expect(_card(t, flatGid).amountText, '₹500');
@@ -185,6 +193,7 @@ void main() {
         '/groups',
         overrides: _data(groups: [_calm, _goa, _flat], my: myOwed),
       );
+      await _showSecondRow(t);
       Offset at(String id) => t.getTopLeft(_key('group-card-$id'));
       // Grid of two columns: goa top-left, flat top-right, the settled group on the second row.
       expect(at(gid).dy, at(flatGid).dy);
@@ -215,8 +224,10 @@ void main() {
       final sheet = _key('settle-everywhere');
       expect(find.descendant(of: sheet, matching: find.text('GOA TRIP')), findsOneWidget);
       expect(find.descendant(of: sheet, matching: find.text('FLAT 4B')), findsOneWidget);
-      expect(find.text('Dev Shah owes you'), findsOneWidget);
-      await t.tap(_key('settle-f2-f1'));
+      // D-033 rows: the other person and "owes you ₹…".
+      expect(find.descendant(of: sheet, matching: find.text('Dev Shah')), findsOneWidget);
+      expect(find.text('owes you ₹500'), findsOneWidget);
+      await t.tap(_key('settle-pick-INR-f2-f1'));
       await settle(t);
       expect(h.location, '/settle?group=g-flat&from=f2&to=f1&currency=INR');
       expect(find.text('Settle up with'), findsNothing);
@@ -290,8 +301,8 @@ void main() {
       final h = await open(t, goaOwed());
       await _tap(t, 'group-settle');
       expect(_key('settle-picker'), findsOneWidget);
-      expect(find.text('Asha Rao owes you'), findsOneWidget);
-      await t.tap(_key('settle-m2-m1'));
+      expect(find.text('owes you ₹1,200'), findsOneWidget);
+      await t.tap(_key('settle-pick-INR-m2-m1'));
       await settle(t);
       expect(h.location, '/settle?group=g-goa&from=m2&to=m1&currency=INR');
     });
@@ -368,10 +379,11 @@ void main() {
     });
 
     // TC-15-01
-    testWidgets('the stats cards show this month, groups, people and expenses', (t) async {
+    // D-033 (S-344): the "Your stats" card (expenses, groups) is gone; the spending card keeps the numbers.
+    testWidgets('the spending card shows this month, groups and people', (t) async {
       await pumpGroups(t, '/account', overrides: _data(my: myOwed));
       expect(find.text('₹12,345.50'), findsOneWidget);
-      expect(find.text('18'), findsOneWidget);
+      expect(find.text('18'), findsNothing);
       expect(find.text('3'), findsOneWidget);
       expect(find.text('2'), findsWidgets);
     });

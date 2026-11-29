@@ -9,6 +9,7 @@ import 'package:splitify/features/activity/application/activity_providers.dart';
 import 'package:splitify/features/balances/presentation/balance_copy.dart' show listMoney;
 import 'package:splitify/features/expenses/presentation/expense_copy.dart' show unbroken;
 import 'package:splitify/features/expenses/presentation/expense_routes.dart';
+import 'package:splitify/features/groups/presentation/group_notes_screen.dart' show GroupRoutes;
 import 'package:splitify/features/payments/presentation/payment_routes.dart';
 import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/components/components.dart';
@@ -63,6 +64,13 @@ String activitySentence(AppLocalizations l, ActivityItem i) {
     'settings_simplify_on' => l.actSimplifyOn(a),
     'settings_simplify_off' => l.actSimplifyOff(a),
     'settings_default_split' => l.actDefaultSplitChanged(a),
+    // D-034 C4/C5 (0026).
+    'settings_reminder_weekly' => l.nudgeSettingWeekly(a),
+    'settings_reminder_monthly' => l.nudgeSettingMonthly(a),
+    'settings_reminder_off' => l.nudgeSettingOff(a),
+    'settle_nudge' => l.nudgeActivity,
+    'settle_nudge_trip_end' => l.nudgeActivityTripEnd,
+    'whiteboard_updated' => l.boardActivity(a),
     'expense_added_recurring' => l.actRecurringCopy(d),
     'recurring_created' when d.isEmpty => l.actRecurringCreated(a),
     'recurring_updated' when d.isEmpty => l.actRecurringUpdated(a),
@@ -74,6 +82,10 @@ String activitySentence(AppLocalizations l, ActivityItem i) {
     'import_completed' => l.actImportCompleted(a),
     'import_completed_file' => l.actImportCompletedFile(a),
     'import_undone' => l.actImportUndone(a),
+    // W2-Y (0029): photos and PDFs on an expense.
+    'attachment_added' => l.w2yActAttachAdded(a, i.detail ?? 'photo', d),
+    'attachment_removed' => l.w2yActAttachRemoved(a, i.detail ?? 'photo', d),
+    'attachment_restored' => l.w2yActAttachRestored(a, i.detail ?? 'photo', d),
     _ => l.actUnknown(a),
   };
 }
@@ -101,7 +113,7 @@ String activityDay(BuildContext context, DateTime day, DateTime today) {
   return unbroken(DateFormat(d.year == t.year ? 'EEE, d MMM' : 'EEE, d MMM y', locale).format(d));
 }
 
-/// Filter chips: All · Expenses · Payments · Comments · Groups.
+/// Filter chips: All · Expenses · Payments · Comments · Groups, on one line that scrolls sideways (D-033).
 class ActivityFilters extends StatelessWidget {
   const ActivityFilters({required this.value, required this.onChanged, super.key});
 
@@ -111,18 +123,23 @@ class ActivityFilters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Wrap(
-      spacing: AppSpacing.s2,
-      runSpacing: AppSpacing.s2,
-      children: [
-        for (final f in ActivityFilter.values)
-          IconChip(
-            key: Key('activity-filter-${f.name}'),
-            label: activityFilterLabel(l, f),
-            selected: value == f,
-            onTap: () => onChanged(f),
-          ),
-      ],
+    return SingleChildScrollView(
+      key: const Key('activity-filters'),
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(
+        children: [
+          for (final f in ActivityFilter.values) ...[
+            IconChip(
+              key: Key('activity-filter-${f.name}'),
+              label: activityFilterLabel(l, f),
+              selected: value == f,
+              onTap: () => onChanged(f),
+            ),
+            if (f != ActivityFilter.values.last) const SizedBox(width: AppSpacing.s2),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -157,19 +174,30 @@ class ActivityFeed extends ConsumerWidget {
       entries.add(
         () => Entrance(
           index: index,
-          child: ActivityRow(item: item, showGroup: showGroup, showDivider: divider),
+          // A new entry arriving while the feed is open grows in at the top (S-451).
+          child: InsertMotion(
+            id: item.id,
+            child: ActivityRow(item: item, showGroup: showGroup, showDivider: divider),
+          ),
         ),
       );
     }
+    final ids = [for (final i in items) i.id];
     if (sliver) {
-      return SliverList.builder(
-        itemCount: entries.length,
-        itemBuilder: (context, i) => entries[i](),
+      return InsertMotionScope(
+        ids: ids,
+        child: SliverList.builder(
+          itemCount: entries.length,
+          itemBuilder: (context, i) => entries[i](),
+        ),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [for (final build in entries) build()],
+    return InsertMotionScope(
+      ids: ids,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [for (final build in entries) build()],
+      ),
     );
   }
 }
@@ -227,7 +255,11 @@ class ActivityRow extends StatelessWidget {
           : listMoney(amount, currency),
       unsynced: i.pending,
       showDivider: showDivider,
-      leading: Avatar(name: actorName, seed: i.actor.seed),
+      dense: true,
+      // A settle-up nudge comes from Splitify itself, not from a person (D-034 C4).
+      leading: i.type.startsWith('settle_nudge')
+          ? TintedIcon(icon: AppIcons.bell, color: context.colors.primary, size: 32)
+          : Avatar(name: actorName, seed: i.actor.seed, size: AvatarSize.s32),
       onTap: () => _open(context),
     );
   }
@@ -238,6 +270,9 @@ class ActivityRow extends StatelessWidget {
     final route = switch (item.targetType) {
       'expense' => ExpenseRoutes.detail(id),
       'payment' => PaymentRoutes.detail(id),
+      // A nudge opens who owes whom; a notes edit opens the notes (D-034 C4/C5).
+      _ when item.type.startsWith('settle_nudge') => '/groups/$id?tab=balances',
+      _ when item.type == 'whiteboard_updated' => GroupRoutes.notes(id),
       _ => '/groups/$id',
     };
     unawaited(context.push(route));

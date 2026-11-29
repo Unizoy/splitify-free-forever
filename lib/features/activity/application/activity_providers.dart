@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:splitify/features/activity/application/settings_activity.dart';
 import 'package:splitify/data/data_providers.dart';
 import 'package:splitify/data/local/app_database.dart';
 import 'package:splitify/data/repositories/activity_repository.dart';
 import 'package:splitify/data/repositories/import_repository.dart';
+import 'package:splitify/features/activity/application/settings_activity.dart';
 import 'package:splitify/features/groups/application/groups_providers.dart';
 
 /// Filter chips of the feed (#18).
@@ -32,6 +32,7 @@ class ActivityItem {
     this.currency,
     this.targetType,
     this.targetId,
+    this.detail,
     this.pending = false,
   });
 
@@ -63,17 +64,23 @@ class ActivityItem {
   /// What a tap opens: `expense`, `payment` or `group` (+ id).
   final String? targetType;
   final String? targetId;
+
+  /// Extra word for the sentence: the kind of file (`photo` / `pdf`) of an `attachment_*` row (W2-Y).
+  final String? detail;
   final bool pending;
 
   ActivityFilter get filter => filterOf(type);
 
   static ActivityFilter filterOf(String type) {
     if (type.startsWith('expense_') ||
+        type.startsWith('attachment_') ||
         type.startsWith('recurring_') ||
         type.startsWith('import_')) {
       return ActivityFilter.expenses;
     }
-    if (type.startsWith('payment_') || type == 'reminder_sent') return ActivityFilter.payments;
+    if (type.startsWith('payment_') || type == 'reminder_sent' || type.startsWith('settle_nudge')) {
+      return ActivityFilter.payments;
+    }
     if (type.startsWith('comment_')) return ActivityFilter.comments;
     return ActivityFilter.groups;
   }
@@ -141,7 +148,9 @@ List<ActivityItem> buildActivityItems(ActivitySources s, String? userId) {
       targetType = d['target_type'] as String?;
       targetId = d['target_id'] as String?;
       description = targetType == 'expense' ? s.expenses[targetId]?.description : null;
-    } else if (type.startsWith('expense_') || type.startsWith('recurring_')) {
+    } else if (type.startsWith('expense_') ||
+        type.startsWith('recurring_') ||
+        type.startsWith('attachment_')) {
       description = d['description'] as String?;
       if (type.startsWith('recurring_') && d['expense_id'] is String) {
         targetType = 'expense';
@@ -150,7 +159,9 @@ List<ActivityItem> buildActivityItems(ActivitySources s, String? userId) {
     } else if (type.startsWith('group_') || type.startsWith('settings_')) {
       description = (d['name'] as String?) ?? groupName(a.groupId);
     }
-    if (type.endsWith('_deleted') && !type.startsWith('comment_')) {
+    // A deleted expense or payment opens its own page, which shows "Deleted" and Restore (D-034 A4/B2,
+    // Splitwise's restore on the item); a deleted group opens the group.
+    if (type == 'group_deleted') {
       targetType = 'group';
       targetId = a.groupId;
     } else if (targetType != 'expense' && targetType != 'payment') {
@@ -175,6 +186,7 @@ List<ActivityItem> buildActivityItems(ActivitySources s, String? userId) {
         currency: (d['currency'] as String?)?.trim(),
         targetType: targetType,
         targetId: targetId,
+        detail: type.startsWith('attachment_') ? (d['kind'] as String?) ?? 'photo' : null,
       ),
     );
   }
@@ -242,8 +254,8 @@ ActivityItem? _pendingItem(
         description: e?.description ?? payload['description'] as String?,
         amount: e?.total ?? _int(payload['total']),
         currency: e?.currency.trim() ?? (payload['currency'] as String?),
-        targetType: op == 'delete' ? 'group' : 'expense',
-        targetId: op == 'delete' ? o.groupId : o.recordId,
+        targetType: 'expense',
+        targetId: o.recordId,
         pending: true,
       );
     case 'payment':
@@ -260,8 +272,8 @@ ActivityItem? _pendingItem(
         to: person(p?.toMember ?? payload['to_member'] as String?),
         amount: p?.amount ?? _int(payload['amount']),
         currency: p?.currency.trim() ?? (payload['currency'] as String?),
-        targetType: op == 'delete' ? 'group' : 'payment',
-        targetId: op == 'delete' ? o.groupId : o.recordId,
+        targetType: 'payment',
+        targetId: o.recordId,
         pending: true,
       );
     case 'group':
@@ -275,6 +287,12 @@ ActivityItem? _pendingItem(
           payload.containsKey('simplify_debts') &&
           payload.length == 1) {
         type = simplifyActivityType(on: payload['simplify_debts'] == true);
+      } else if (op == 'upsert' &&
+          !isNew &&
+          payload.containsKey('whiteboard') &&
+          payload.length == 1) {
+        // D-034 C5: a notes edit on its own (the server logs `whiteboard_updated`).
+        type = 'whiteboard_updated';
       } else {
         type = 'group_${verb('created', isNew: isNew).replaceFirst('edited', 'updated')}';
       }
@@ -329,6 +347,26 @@ ActivityItem? _pendingItem(
             : s.expenses[t?.expenseId]?.description,
         targetType: t?.expenseId == null && payload['expense_id'] == null ? 'group' : 'expense',
         targetId: (t?.expenseId ?? payload['expense_id'] as String?) ?? o.groupId,
+        pending: true,
+      );
+    // W2-Y: a photo or PDF added to / taken off an expense, before the server has it.
+    case 'attachment':
+      final expenseId = payload['expense_id'] as String?;
+      return ActivityItem(
+        id: base.id,
+        type: switch (op) {
+          'delete' => 'attachment_removed',
+          'restore' => 'attachment_restored',
+          _ => 'attachment_added',
+        },
+        groupId: base.groupId,
+        groupName: groupName,
+        at: base.at,
+        actor: me,
+        description: expenseId == null ? null : s.expenses[expenseId]?.description,
+        targetType: expenseId == null ? 'group' : 'expense',
+        targetId: expenseId ?? o.groupId,
+        detail: (payload['kind'] as String?) ?? 'photo',
         pending: true,
       );
     case 'comment':

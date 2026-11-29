@@ -52,6 +52,12 @@ class FakeAuthRepository implements AuthRepository {
   /// Codes that verify successfully.
   String goodCode = '123456';
 
+  /// Sign-in methods the account behind an email-code sign-in has (`{'email', 'google'}`: Google-linked).
+  Set<String> verifyProviders = const {'email'};
+
+  /// Thrown as is by the next Google sign-in (an error that is not an [AuthFailure]).
+  Object? googleError;
+
   void _maybeFail() {
     final f = fail;
     if (f != null) {
@@ -60,8 +66,8 @@ class FakeAuthRepository implements AuthRepository {
     }
   }
 
-  void _signIn(String email) {
-    _user = AuthUser(id: 'u-$email', email: email);
+  void _signIn(String email, {Set<String> providers = const {}}) {
+    _user = AuthUser(id: 'u-$email', email: email, providers: providers);
     _changes.add(_user);
   }
 
@@ -82,8 +88,13 @@ class FakeAuthRepository implements AuthRepository {
     calls.add('google');
     final gate = googleGate;
     if (gate != null) await gate;
+    final error = googleError;
+    if (error != null) {
+      googleError = null;
+      throw error;
+    }
     _maybeFail();
-    _signIn('g@splitify.test');
+    _signIn('g@splitify.test', providers: const {'google'});
   }
 
   @override
@@ -97,7 +108,7 @@ class FakeAuthRepository implements AuthRepository {
     calls.add('verify:$code');
     _maybeFail();
     if (code != goodCode) throw const AuthFailure(AuthFailureCode.invalidCode);
-    _signIn(email);
+    _signIn(email, providers: verifyProviders);
   }
 
   @override
@@ -280,6 +291,7 @@ const noBalances = MyBalances(totals: {}, byGroup: {}, people: []);
 List<Override> emptyBalanceOverrides({
   MyBalances my = noBalances,
   List<GroupBalances> all = const [],
+  List<ActivityItem> activity = const [],
   AccountStats stats = const AccountStats(
     currency: 'INR',
     spentThisMonth: 0,
@@ -291,7 +303,7 @@ List<Override> emptyBalanceOverrides({
   myBalancesProvider.overrideWithValue(AsyncData(my)),
   allGroupBalancesProvider.overrideWithValue(AsyncData(all)),
   accountStatsProvider.overrideWithValue(AsyncData(stats)),
-  activityItemsProvider(null).overrideWithValue(const AsyncData([])),
+  activityItemsProvider(null).overrideWithValue(AsyncData(activity)),
   // Phase 11: the Friends tab reads every ledger.
   friendsProvider.overrideWithValue(const AsyncData([])),
   fxAutoRefreshProvider.overrideWith((ref) {}),

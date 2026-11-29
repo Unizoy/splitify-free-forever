@@ -104,6 +104,33 @@ void main() {
       expect(await remote().notifications(), isEmpty);
     });
 
+    test('R4 changedSince sends the time as UTC text and maps rows; no query = nothing', () async {
+      String? sent;
+      int? max;
+      final r = SupabaseNotificationsRemote(
+        query: (_, _, _) async => const [],
+        settingsQuery: () async => null,
+        rpc: (_, _) async => null,
+        sinceQuery: (since, limit) async {
+          sent = since;
+          max = limit;
+          return [
+            <dynamic, dynamic>{'id': 'n1', 'seq': 2},
+          ];
+        },
+      );
+      final rows = await r.changedSince(DateTime.utc(2026, 11, 28, 9, 45), limit: 50);
+      expect((sent, max), ('2026-11-28T09:45:00.000Z', 50));
+      expect(rows, [
+        {'id': 'n1', 'seq': 2},
+      ]);
+      expect(await remote().changedSince(DateTime.utc(2026)), isEmpty);
+      await expectLater(
+        const UnconfiguredNotificationsRemote().changedSince(DateTime.utc(2026)),
+        throwsA(isA<NetworkException>()),
+      );
+    });
+
     test('settings returns null or the row', () async {
       expect(await remote().settings(), isNull);
       final r = remote(settingsQuery: () async => <dynamic, dynamic>{'kinds': <String, Object?>{}});

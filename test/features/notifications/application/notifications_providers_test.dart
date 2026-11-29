@@ -96,6 +96,12 @@ class RecordingRemote implements NotificationsRemote {
   }
 
   @override
+  Future<List<Map<String, Object?>>> changedSince(DateTime since, {int limit = 200}) async {
+    if (fetchError case final e?) throw e;
+    return const [];
+  }
+
+  @override
   Future<Map<String, Object?>?> settings() async => null;
 
   @override
@@ -194,6 +200,25 @@ void main() {
       expect(notificationRoute({'target_type': 'balances'}), isNull);
       expect(notificationRoute({'target_type': 5, 'group_id': 7}), isNull);
       expect(notificationRoute(const {}), isNull);
+    });
+
+    test('W2-Y: the monthly summary opens Insights; a batch push opens the bell', () {
+      expect(
+        notificationRoute({'target_type': 'insights', 'month': '2026-11'}),
+        '/insights?mode=me',
+      );
+      expect(
+        notificationRoute({'target_type': 'payment', 'target_id': 'p1', 'batch_count': '3'}),
+        '/notifications',
+      );
+      expect(
+        notificationRoute({'target_type': 'payment', 'target_id': 'p1', 'batch_count': 3}),
+        '/notifications',
+      );
+      expect(
+        notificationRoute({'target_type': 'payment', 'target_id': 'p1', 'batch_count': '1'}),
+        '/payment/p1',
+      );
     });
   });
 

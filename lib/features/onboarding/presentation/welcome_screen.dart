@@ -101,17 +101,23 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final c = context.colors;
+    // The preview illustration only when it still gets its floor height next to the words and buttons
+    // (about 120 dp fixed + 360 dp of text per unit of text scale): on a short phone for the text size
+    // (320 x 568, 360 x 640 at 1.3) it is left out, so "Get started" is on the first screen (R3-A, S-446).
+    final preview = height - 120 - 360 * MediaQuery.textScalerOf(context).scale(1) >= _previewFloor;
     return SingleChildScrollView(
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: height),
         // Spacers need a bounded height inside the scroll view; the preview answers the intrinsic pass
         // itself (its covers measure with a LayoutBuilder).
         child: IntrinsicHeight(
+          // Side padding, not a max-width box: inside IntrinsicHeight a ConstrainedBox would measure the
+          // words at the full width (LEARNINGS, welcome). Tablets get the 560 dp column (S-444).
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screen,
+            padding: EdgeInsets.fromLTRB(
+              pageSidePadding(context),
               AppSpacing.s2,
-              AppSpacing.screen,
+              pageSidePadding(context),
               AppSpacing.s4,
             ),
             child: Column(
@@ -122,15 +128,18 @@ class _Body extends StatelessWidget {
                 // The preview takes the free height: fanned covers when there is room, else the glass
                 // card alone. Its text keeps its size (an illustration, skipped by screen readers), so
                 // large text grows the words around it and the page scrolls (S-285).
-                Expanded(
-                  child: _IntrinsicFloor(
-                    height: _previewFloor,
-                    child: MediaQuery.withNoTextScaling(
-                      child: LayoutBuilder(builder: (context, box) => _Preview(size: box.biggest)),
+                if (preview)
+                  Expanded(
+                    child: _IntrinsicFloor(
+                      height: _previewFloor,
+                      child: MediaQuery.withNoTextScaling(
+                        child: LayoutBuilder(
+                          builder: (context, box) => _Preview(size: box.biggest),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.s6),
+                if (preview) const SizedBox(height: AppSpacing.s6) else const Spacer(),
                 const _Headline(),
                 const SizedBox(height: AppSpacing.s3),
                 Text(
@@ -196,8 +205,6 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-const _headlineSize = 42.0;
-
 /// "split it." / "settle it." in the hero serif, the second line lime (the Groups hero's words).
 class _Headline extends StatelessWidget {
   const _Headline();
@@ -207,11 +214,7 @@ class _Headline extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final c = context.colors;
     // One step up from the Groups hero: this is the page's message (S-282).
-    final style = context.text.heroDisplay.copyWith(
-      color: c.onHero,
-      fontSize: _headlineSize,
-      height: 1.05,
-    );
+    final style = context.text.displayLarge.copyWith(color: c.onHero);
     return Semantics(
       header: true,
       child: MediaQuery.withClampedTextScaling(

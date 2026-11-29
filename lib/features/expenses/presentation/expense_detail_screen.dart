@@ -1,23 +1,26 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:splitify/core/money/currencies.dart';
 import 'package:splitify/core/money/money_formatter.dart';
+import 'package:splitify/core/money/scaled_input.dart';
 import 'package:splitify/data/local/app_database.dart';
+import 'package:splitify/features/comments/application/comments_providers.dart';
+import 'package:splitify/features/comments/presentation/comment_thread.dart';
 import 'package:splitify/features/currency/application/conversion_actions.dart'
     show savedFxOfExpense;
 import 'package:splitify/features/currency/presentation/conversion_tile.dart';
 import 'package:splitify/features/expenses/application/expense_draft.dart';
 import 'package:splitify/features/expenses/application/expense_providers.dart';
+import 'package:splitify/features/expenses/application/itemize_draft.dart';
+import 'package:splitify/features/expenses/presentation/category_trend_card.dart';
 import 'package:splitify/features/expenses/presentation/editor/step_body.dart';
 import 'package:splitify/features/expenses/presentation/expense_copy.dart';
 import 'package:splitify/features/expenses/presentation/expense_routes.dart';
 import 'package:splitify/features/expenses/presentation/receipt_card.dart';
 import 'package:splitify/features/groups/presentation/group_visuals.dart' show groupCoverImage;
-import 'package:splitify/features/comments/application/comments_providers.dart';
-import 'package:splitify/features/comments/presentation/comment_thread.dart';
 import 'package:splitify/features/history/presentation/history_routes.dart';
 import 'package:splitify/features/recurring/application/recurring_providers.dart';
 import 'package:splitify/features/recurring/presentation/recurring_tile.dart';
@@ -67,19 +70,21 @@ class ExpenseDetailScreen extends ConsumerWidget {
       );
     }
     final group = ref.watch(expenseGroupProvider(v.expense.groupId)).value;
+    // A deleted expense (D-034 A4) and an archived group are read-only.
+    final readOnly = group?.archivedAt != null || v.deleted;
     return Scaffold(
       body: SingleChildScrollView(
         child: OverlapColumn(
           top: _Hero(view: v, group: group),
           bottom: OverlapSheet(
-            child: _Body(view: v, readOnly: group?.archivedAt != null),
+            child: _Body(view: v, readOnly: readOnly, archived: group?.archivedAt != null),
           ),
         ),
       ),
-      bottomNavigationBar: CommentComposer(
-        target: _commentTarget(v),
-        readOnly: group?.archivedAt != null,
-      ),
+      // A deleted expense takes no new comments (its thread stays readable); an archived group says why.
+      bottomNavigationBar: v.deleted
+          ? null
+          : CommentComposer(target: _commentTarget(v), readOnly: readOnly),
     );
   }
 }
@@ -106,7 +111,7 @@ class _Hero extends ConsumerWidget {
     final stops = template != null && template.active && template.expenseId == e.id;
     await actions.delete(e);
     if (stops) await ref.read(recurringActionsProvider).stop(template);
-    unawaited(HapticFeedback.mediumImpact());
+    AppHaptics.success();
     await navigator.maybePop();
     messenger
       ..hideCurrentSnackBar()
@@ -126,6 +131,7 @@ class _Hero extends ConsumerWidget {
     final e = view.expense;
     String money(int v) => MoneyFormatter.detail.format(v, e.currency);
     final net = view.myNet;
+    final deleted = view.deleted;
     final (tone, label) = switch (net) {
       > 0 => (StatusPillTone.positive, l.expYouLentAmount(money(net))),
       < 0 => (StatusPillTone.negative, l.expYouBorrowedAmount(money(-net))),
@@ -142,20 +148,23 @@ class _Hero extends ConsumerWidget {
         onPressed: () => Navigator.of(context).maybePop(),
       ),
       actions: [
-        HeroIconButton(
-          key: const Key('expense-edit'),
-          icon: AppIcons.edit,
-          tooltip: l.expEdit,
-          onPressed: () => unawaited(
-            context.push(view.isLoan ? ExpenseRoutes.editLoan(e.id) : ExpenseRoutes.edit(e.id)),
+        // A deleted expense: Restore lives in the card under the hero (one button, S-410).
+        if (!deleted) ...[
+          HeroIconButton(
+            key: const Key('expense-edit'),
+            icon: AppIcons.edit,
+            tooltip: l.expEdit,
+            onPressed: () => unawaited(
+              context.push(view.isLoan ? ExpenseRoutes.editLoan(e.id) : ExpenseRoutes.edit(e.id)),
+            ),
           ),
-        ),
-        HeroIconButton(
-          key: const Key('expense-delete'),
-          icon: AppIcons.trash,
-          tooltip: l.expDelete,
-          onPressed: () => unawaited(_delete(context, ref)),
-        ),
+          HeroIconButton(
+            key: const Key('expense-delete'),
+            icon: AppIcons.trash,
+            tooltip: l.expDelete,
+            onPressed: () => unawaited(_delete(context, ref)),
+          ),
+        ],
       ],
       titleWidget: Column(
         children: [
@@ -200,7 +209,18 @@ class _Hero extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.s4),
-          StatusPill(label: label, tone: tone),
+          // Deleted ↔ restored cross-fades (S-451).
+          MotionSwitcher(
+            alignment: Alignment.center,
+            child: deleted
+                ? StatusPill(
+                    key: const Key('expense-deleted-pill'),
+                    label: l.entryDeletedPill,
+                    icon: AppIcons.trash,
+                    tone: StatusPillTone.negative,
+                  )
+                : StatusPill(key: const ValueKey('expense-status-pill'), label: label, tone: tone),
+          ),
         ],
       ),
     );
@@ -210,18 +230,21 @@ class _Hero extends ConsumerWidget {
     'trip' => CoverFamily.trip,
     'home' => CoverFamily.home,
     'couple' => CoverFamily.couple,
-    'direct' => CoverFamily.direct,
+    'direct' || 'adhoc' => CoverFamily.direct,
     _ => CoverFamily.other,
   };
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.view, this.readOnly = false});
+  const _Body({required this.view, this.readOnly = false, this.archived = false});
 
   final ExpenseView view;
 
   /// Archived group (read-only).
   final bool readOnly;
+
+  /// The group itself is archived (a deleted expense cannot be restored then, S-410).
+  final bool archived;
 
   @override
   Widget build(BuildContext context) {
@@ -231,6 +254,7 @@ class _Body extends StatelessWidget {
     String money(int v) => MoneyFormatter.detail.format(v, e.currency);
     String name(String id) => id == view.meId ? l.you : view.nameOf(id);
     final kind = splitKindOf(e.splitKind);
+    final items = _itemsOf(e);
     final added = _addedLine(context, l);
     final edited = _editedLine(context, l);
     final payers = view.paid.entries.where((p) => p.value != 0).toList();
@@ -243,6 +267,20 @@ class _Body extends StatelessWidget {
           const Center(child: SyncMarker()),
           const SizedBox(height: AppSpacing.s4),
         ],
+        // Restore folds the note away in place (S-451).
+        MotionSwitcher(
+          grow: true,
+          child: view.deleted
+              ? Column(
+                  key: const ValueKey('motion-expense-deleted'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _DeletedNote(expense: e, archived: archived),
+                    const SizedBox(height: AppSpacing.s6),
+                  ],
+                )
+              : const SizedBox(key: ValueKey('motion-expense-live'), width: double.infinity),
+        ),
         SectionLabel(view.isLoan ? l.loanLentBy : l.expPaidByLabel),
         for (var i = 0; i < payers.length; i++)
           _PersonRow(
@@ -254,7 +292,11 @@ class _Body extends StatelessWidget {
             divider: i < payers.length - 1,
           ),
         const SizedBox(height: AppSpacing.s6),
-        SectionLabel(view.isLoan ? l.loanBorrowedBy : l.expSplitLabel(l.splitKind(kind))),
+        SectionLabel(
+          view.isLoan
+              ? l.loanBorrowedBy
+              : l.expSplitLabel(items != null ? l.entrySplitItems : l.splitKind(kind)),
+        ),
         for (var i = 0; i < owed.length; i++)
           _PersonRow(
             name: name(owed[i].key),
@@ -263,6 +305,23 @@ class _Body extends StatelessWidget {
             trailing: owed[i].value == 0 ? l.expOwesNothing : l.expOwes(money(owed[i].value)),
             divider: i < owed.length - 1,
           ),
+        if (items != null) ...[
+          const SizedBox(height: AppSpacing.s6),
+          SectionLabel(l.entryItemsLabel),
+          for (final (i, item) in items.items.indexed)
+            _PersonRow(
+              name: item.name.isEmpty ? l.entryItemHint : item.name,
+              avatarName: item.name.isEmpty ? l.entryItemHint : item.name,
+              seed: 'item-$i',
+              itemRow: true,
+              trailing: money(ScaledInput.parse(item.amountText, items.exponent) ?? 0),
+              caption: [
+                for (final id in view.owed.keys)
+                  if (item.members.contains(id)) name(id),
+              ].join(', '),
+              divider: i < items.items.length - 1,
+            ),
+        ],
         const SizedBox(height: AppSpacing.s6),
         SectionLabel(l.expDetailsLabel),
         if (view.isLoan)
@@ -298,11 +357,10 @@ class _Body extends StatelessWidget {
               ],
             ),
           ),
-        if (e.receiptPath != null) ...[
-          const SizedBox(height: AppSpacing.s4),
-          ReceiptCard(expense: e),
-          const SizedBox(height: AppSpacing.s2),
-        ],
+        // The receipt photo and the other files (W2-Y); nothing when the expense has none.
+        ReceiptCard(expense: e, readOnly: readOnly),
+        if (!view.isLoan && !view.deleted)
+          CategoryTrendCard(groupId: e.groupId, category: e.category),
         DashedListRow(
           key: const Key('expense-history'),
           icon: AppIcons.history,
@@ -368,6 +426,71 @@ class _Body extends StatelessWidget {
   }
 }
 
+/// Restores a deleted expense (D-034 A4, rule 9): the outbox `restore` mutation; the server writes
+/// `expense_restored` to Activity. The page stays and turns back into the normal one.
+Future<void> restoreExpense(BuildContext context, WidgetRef ref, LocalExpense e) async {
+  final l = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  await ref.read(expenseActionsProvider).restore(e);
+  AppHaptics.success();
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(successSnackBar(l.entryRestored, duration: const Duration(seconds: 3)));
+}
+
+/// "This expense was deleted …" with the Restore button, at the top of a deleted expense's page.
+class _DeletedNote extends ConsumerWidget {
+  const _DeletedNote({required this.expense, this.archived = false});
+
+  final LocalExpense expense;
+
+  /// An archived group is read-only (the server refuses the restore): the card only explains (S-410).
+  final bool archived;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final c = context.colors;
+    return Container(
+      key: const Key('expense-deleted-note'),
+      padding: const EdgeInsets.all(AppSpacing.s4),
+      decoration: BoxDecoration(color: c.surfaceMuted, borderRadius: AppRadii.all24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(AppIcons.trash, size: 22, color: c.textSecondary),
+              const SizedBox(width: AppSpacing.s3),
+              Expanded(
+                child: Text(
+                  archived ? l.qaExpenseRestoreArchived : l.entryDeletedNote,
+                  style: context.text.body,
+                ),
+              ),
+            ],
+          ),
+          if (!archived) ...[
+            const SizedBox(height: AppSpacing.s4),
+            PillButton(
+              key: const Key('expense-restore'),
+              label: l.entryRestoreExpense,
+              icon: AppIcons.restore,
+              onPressed: () => unawaited(restoreExpense(context, ref, expense)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The lines of an itemized expense (D-034 A2), read from `split_values`; null for other expenses.
+ItemizeDraft? _itemsOf(LocalExpense e) => e.splitKind == 'exact'
+    ? ItemizeDraft.fromStored(e.splitValues, Currencies.exponentOf(e.currency.trim()))
+    : null;
+
 class _PersonRow extends StatelessWidget {
   const _PersonRow({
     required this.name,
@@ -376,7 +499,12 @@ class _PersonRow extends StatelessWidget {
     required this.trailing,
     required this.divider,
     this.emphasis = false,
+    this.caption,
+    this.itemRow = false,
   });
+
+  /// An item line (receipt icon instead of an avatar).
+  final bool itemRow;
 
   final String name;
   final String avatarName;
@@ -384,6 +512,9 @@ class _PersonRow extends StatelessWidget {
   final String trailing;
   final bool divider;
   final bool emphasis;
+
+  /// A second line under the name (who had an item).
+  final String? caption;
 
   @override
   Widget build(BuildContext context) {
@@ -394,39 +525,70 @@ class _PersonRow extends StatelessWidget {
       style: context.text.amount.w(emphasis ? 700 : 600).copyWith(color: c.textPrimary),
     );
     // Large text (phase 19 polish): the amount goes under the name, so names never break inside a word.
-    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.4;
-    return MergeSemantics(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
-            child: Row(
-              children: [
-                Avatar(name: avatarName, seed: seed),
-                const SizedBox(width: AppSpacing.s3),
-                if (stacked)
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name, style: context.text.body.w(600)),
-                        const SizedBox(height: AppSpacing.s1),
-                        amount,
-                      ],
-                    ),
-                  )
-                else ...[
-                  Expanded(child: Text(name, style: context.text.body.w(600))),
-                  const SizedBox(width: AppSpacing.s3),
-                  amount,
-                ],
-              ],
-            ),
+    // Also when a long amount (₹1,23,456.50 on a 320 dp phone) leaves the name less than 96 dp (S-446).
+    bool stackedFor(double width) {
+      if (context.stackRows) return true;
+      final painter = TextPainter(
+        text: TextSpan(text: trailing, style: amount.style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final room = width - AvatarSize.s40.dp - 2 * AppSpacing.s3 - painter.width;
+      painter.dispose();
+      return room < 96;
+    }
+
+    final line = caption;
+    final title = line == null
+        ? Text(name, style: context.text.body.w(600))
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: context.text.body.w(600)),
+              Text(line, style: context.text.bodySmall.copyWith(color: c.textSecondary)),
+            ],
+          );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final stacked = stackedFor(box.maxWidth);
+        return MergeSemantics(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
+                child: Row(
+                  children: [
+                    if (itemRow)
+                      TintedIcon(icon: AppIcons.receipt, color: c.primary)
+                    else
+                      Avatar(name: avatarName, seed: seed),
+                    const SizedBox(width: AppSpacing.s3),
+                    if (stacked)
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            title,
+                            const SizedBox(height: AppSpacing.s1),
+                            amount,
+                          ],
+                        ),
+                      )
+                    else ...[
+                      Expanded(child: title),
+                      const SizedBox(width: AppSpacing.s3),
+                      amount,
+                    ],
+                  ],
+                ),
+              ),
+              if (divider) const DashedDivider(),
+            ],
           ),
-          if (divider) const DashedDivider(),
-        ],
-      ),
+        );
+      },
     );
   }
 }

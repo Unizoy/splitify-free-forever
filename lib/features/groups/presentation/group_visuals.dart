@@ -22,12 +22,12 @@ ImageProvider? groupCoverImage(WidgetRef ref, LocalGroup g, {int? width}) {
   return width == null ? image : ResizeImage(image, width: width);
 }
 
-/// Cover family for a group `type` (trip/home/couple/other/direct).
+/// Cover family for a group `type` (trip/home/couple/other/direct; several friends look like friends).
 CoverFamily coverFamilyFor(String type) => switch (type) {
   'trip' => CoverFamily.trip,
   'home' => CoverFamily.home,
   'couple' => CoverFamily.couple,
-  'direct' => CoverFamily.direct,
+  'direct' || 'adhoc' => CoverFamily.direct,
   _ => CoverFamily.other,
 };
 
@@ -118,6 +118,42 @@ class SectionLabel extends StatelessWidget {
           Semantics(header: true, child: label),
           trailing!,
         ],
+      ),
+    );
+  }
+}
+
+/// A small round picture of the group (D-033 "With you and" chip and picker): its photo cover, or a slice
+/// of its generated art with the type icon on top.
+class GroupThumb extends ConsumerWidget {
+  const GroupThumb({required this.group, this.size = 40, super.key});
+
+  final LocalGroup group;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final family = coverFamilyFor(group.type);
+    final photo = groupCoverImage(ref, group, width: (size * 3).round());
+    return ExcludeSemantics(
+      child: ClipOval(
+        child: SizedBox.square(
+          dimension: size,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (photo == null)
+                CoverArt(seed: group.id, family: family, legibilityScrim: false)
+              else
+                Image(image: photo, fit: BoxFit.cover, gaplessPlayback: true),
+              ColoredBox(color: AppPalette.black.withValues(alpha: 0.18)),
+              Center(
+                child: Icon(GroupCoverCard.iconFor(family), size: size * 0.42, color: c.onHero),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

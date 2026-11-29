@@ -1,25 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:splitify/data/data_providers.dart';
+import 'package:splitify/domain/entities/prepared_image.dart' show MediaBuckets;
 import 'package:splitify/features/account/presentation/account_settings_sheet.dart';
 import 'package:splitify/features/auth/application/auth_providers.dart';
 import 'package:splitify/features/balances/application/account_stats.dart';
 import 'package:splitify/features/balances/application/balance_views.dart';
 import 'package:splitify/features/balances/application/balances_providers.dart';
 import 'package:splitify/features/balances/presentation/balance_copy.dart';
-import 'package:go_router/go_router.dart';
 import 'package:splitify/features/friends/application/friends_providers.dart' show friendsProvider;
 import 'package:splitify/features/friends/application/friends_view.dart' show Friend;
 import 'package:splitify/features/friends/presentation/friend_routes.dart' show FriendRoutes;
 import 'package:splitify/features/insights/presentation/insights_routes.dart';
+import 'package:splitify/features/photos/application/photo_providers.dart' show storedPhotoProvider;
 import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/components/components.dart';
 import 'package:splitify/ui/theme/theme.dart';
 
-/// Account tab (`/account`, 542): gear for the settings sheet, big avatar,
-/// "YOU", the wallet showpiece with my overall balance per currency (phase 09, rule 3; tap = by
-/// group) and the stats cards from the phone's database.
+/// Account tab (`/account`, 542): big avatar, "YOU", the wallet showpiece with my overall balance per
+/// currency (phase 09, rule 3; tap = by group), the spending card (→ insights) and, since D-033, the
+/// settings list itself (Splitwise-like) instead of a gear and a sheet of accordions.
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
 
@@ -27,6 +29,15 @@ class AccountScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final profile = ref.watch(profileProvider).value;
+    // The saved profile photo (S-402: the tab showed the initials even with a photo).
+    final avatarPath = profile?.avatarPath;
+    final photo = avatarPath == null
+        ? null
+        : ref
+              .watch(
+                storedPhotoProvider((bucket: MediaBuckets.avatars, path: avatarPath, thumb: false)),
+              )
+              .value;
     final mine = ref.watch(myBalancesProvider).value;
     final stats = ref.watch(accountStatsProvider).value;
     // 07 §2 (542): the avatar is flanked by faded avatars of the people you share the most groups with.
@@ -45,126 +56,120 @@ class AccountScreen extends ConsumerWidget {
         statusBarColor: AppPalette.clear,
       ),
       child: Scaffold(
-        body: SafeArea(
-          bottom: false,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.screen,
-              AppSpacing.s2,
-              AppSpacing.screen,
-              bottom + AppSpacing.s6,
-            ),
-            child: Column(
-              children: [
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: AppIconButton(
-                    tooltip: l.accountSettings,
-                    onPressed: () => showAccountSettings(context),
-                    icon: Icon(AppIcons.settings, size: 30, color: c.textPrimary),
-                  ),
-                ),
-                if (profile == null)
-                  Container(
-                    width: 96,
-                    height: 96,
-                    decoration: BoxDecoration(
-                      color: c.primaryContainer,
-                      shape: BoxShape.circle,
-                      boxShadow: AppShadows.float(c, dark: context.isDark),
-                    ),
-                    child: Icon(AppIcons.user, size: 42, color: c.onPrimaryContainer),
-                  )
-                else
-                  Row(
-                    key: const Key('account-avatars'),
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (final f in [
-                        for (var i = frequent.length - 1; i >= 0; i--)
-                          if (i.isOdd) frequent[i],
-                      ])
-                        _FriendAvatar(friend: f),
-                      Semantics(
-                        button: true,
-                        child: Pressable(
-                          onTap: () => context.push('/account/profile'),
-                          scale: AppMotion.rowPressScale,
-                          child: Avatar(
-                            name: profile.displayName,
-                            seed: profile.id,
-                            size: AvatarSize.s96,
-                            ring: true,
+        body: PageBody(
+          child: SafeArea(
+            bottom: false,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.screen,
+                AppSpacing.s2,
+                AppSpacing.screen,
+                bottom + AppSpacing.navReserve,
+              ),
+              child: Column(
+                children: [
+                  const SizedBox(height: AppSpacing.s6),
+                  if (profile == null)
+                    Container(
+                      width: 96,
+                      height: 96,
+                      decoration: BoxDecoration(
+                        color: c.primaryContainer,
+                        shape: BoxShape.circle,
+                        boxShadow: AppShadows.float(c, dark: context.isDark),
+                      ),
+                      child: Icon(AppIcons.user, size: 42, color: c.onPrimaryContainer),
+                    )
+                  else
+                    Row(
+                      key: const Key('account-avatars'),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (final f in [
+                          for (var i = frequent.length - 1; i >= 0; i--)
+                            if (i.isOdd) frequent[i],
+                        ])
+                          _FriendAvatar(friend: f),
+                        Semantics(
+                          button: true,
+                          child: Pressable(
+                            onTap: () => context.push('/account/profile'),
+                            scale: AppMotion.rowPressScale,
+                            child: Avatar(
+                              name: profile.displayName,
+                              seed: profile.id,
+                              size: AvatarSize.s96,
+                              ring: true,
+                              image: photo == null
+                                  ? null
+                                  : ResizeImage(FileImage(photo), width: 288),
+                            ),
                           ),
                         ),
-                      ),
-                      for (final f in [
-                        for (var i = 0; i < frequent.length; i++)
-                          if (i.isEven) frequent[i],
-                      ])
-                        _FriendAvatar(friend: f),
-                    ],
-                  ),
-                const SizedBox(height: AppSpacing.s5),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    profile?.displayName ?? l.yourAccount,
-                    textAlign: TextAlign.center,
-                    style: context.text.headline.copyWith(fontSize: 22, height: 1.2),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s1),
-                Text(
-                  l.you.toUpperCase(),
-                  style: context.text.labelCaps.copyWith(color: c.textSecondary, fontSize: 12),
-                ),
-                const SizedBox(height: AppSpacing.s8),
-                WalletCard(
-                  key: const Key('account-wallet'),
-                  brandLabel: l.walletBrand,
-                  amounts: codes.isEmpty
-                      ? [listMoney(0, first)]
-                      : [
-                          for (final code in codes)
-                            mixed
-                                ? signedMoney(totals[code]!, code)
-                                : listMoney(totals[code]!.abs(), code),
-                        ],
-                  statusLabel: status == BalanceStatus.settled
-                      ? l.allSettled
-                      : statusText(l, status),
-                  caption: l.acrossGroups(stats?.groups ?? 0),
-                  onTap: () => showWalletBreakdown(context),
-                ),
-                // Rule 3: overall balances come from local rows; say so while some are not on the server.
-                if (ref.watch(anyUnsyncedProvider).value ?? false) ...[
-                  const SizedBox(height: AppSpacing.s3),
-                  const SyncMarker(key: Key('account-sync-marker')),
-                ],
-                const SizedBox(height: AppSpacing.s5),
-                DotMatrixCard(
-                  key: const Key('account-spending'),
-                  title: l.yourSpending,
-                  stats: [
-                    (
-                      value: listMoney(stats?.spentThisMonth ?? 0, stats?.currency ?? first),
-                      label: l.statThisMonth,
+                        for (final f in [
+                          for (var i = 0; i < frequent.length; i++)
+                            if (i.isEven) frequent[i],
+                        ])
+                          _FriendAvatar(friend: f),
+                      ],
                     ),
-                    (value: '${stats?.groups ?? 0}', label: l.statGroups),
-                    (value: '${stats?.people ?? 0}', label: l.statPeople),
+                  const SizedBox(height: AppSpacing.s5),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      profile?.displayName ?? l.yourAccount,
+                      textAlign: TextAlign.center,
+                      style: context.text.headline,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.s1),
+                  Text(
+                    l.you.toUpperCase(),
+                    style: context.text.labelCaps.copyWith(color: c.textSecondary),
+                  ),
+                  const SizedBox(height: AppSpacing.s8),
+                  WalletCard(
+                    key: const Key('account-wallet'),
+                    brandLabel: l.walletBrand,
+                    amounts: codes.isEmpty
+                        ? [listMoney(0, first)]
+                        : [
+                            for (final code in codes)
+                              mixed
+                                  ? signedMoney(totals[code]!, code)
+                                  : listMoney(totals[code]!.abs(), code),
+                          ],
+                    statusLabel: status == BalanceStatus.settled
+                        ? l.allSettled
+                        : statusText(l, status),
+                    caption: l.acrossGroups(stats?.groups ?? 0),
+                    onTap: () => showWalletBreakdown(context),
+                  ),
+                  // Rule 3: overall balances come from local rows; say so while some are not on the server.
+                  if (ref.watch(anyUnsyncedProvider).value ?? false) ...[
+                    const SizedBox(height: AppSpacing.s3),
+                    const SyncMarker(key: Key('account-sync-marker')),
                   ],
-                  onTap: () => context.push(InsightsRoutes.me),
-                ),
-                const SizedBox(height: AppSpacing.s5),
-                MetalCard(
-                  title: l.yourStats,
-                  stats: [
-                    (value: '${stats?.expenses ?? 0}', label: l.statExpenses),
-                    (value: '${stats?.groups ?? 0}', label: l.statGroups),
-                  ],
-                ),
-              ],
+                  const SizedBox(height: AppSpacing.s5),
+                  DotMatrixCard(
+                    key: const Key('account-spending'),
+                    title: l.yourSpending,
+                    leadRow: true,
+                    stats: [
+                      (
+                        value: listMoney(stats?.spentThisMonth ?? 0, stats?.currency ?? first),
+                        label: l.statThisMonth,
+                      ),
+                      (value: '${stats?.groups ?? 0}', label: l.statGroups),
+                      (value: '${stats?.people ?? 0}', label: l.statPeople),
+                    ],
+                    onTap: () => context.push(InsightsRoutes.me),
+                  ),
+                  const SizedBox(height: AppSpacing.s8),
+                  // Settings right here, like Splitwise (D-033): no gear, no settings sheet.
+                  const AccountSettingsList(),
+                ],
+              ),
             ),
           ),
         ),

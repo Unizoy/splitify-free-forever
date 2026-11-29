@@ -1,3 +1,5 @@
+import 'package:splitify/domain/rules/invite_code.dart';
+
 /// Profile validation (B2, planning/03-backend.md §2). Mirrors the SQL checks.
 abstract final class ProfileRules {
   /// Display name limit (08 cross-cutting rules).
@@ -21,7 +23,8 @@ abstract final class ProfileRules {
     final uri = Uri.tryParse(raw.trim());
     if (uri == null || uri.scheme.toLowerCase() != 'upi') return null;
     if (uri.host.toLowerCase() != 'pay') return null;
-    final pa = uri.queryParameters['pa']?.trim();
+    // A QR with broken escapes (`pa=%BA`) is not a UPI code rather than a crash (R4, S-474).
+    final pa = InviteCode.queryOf(uri)['pa']?.trim();
     if (pa == null || !isValidUpiId(pa)) return null;
     return pa;
   }

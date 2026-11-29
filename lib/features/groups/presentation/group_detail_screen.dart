@@ -3,23 +3,27 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:splitify/core/time/clock.dart';
 import 'package:splitify/data/data_providers.dart';
 import 'package:splitify/data/local/app_database.dart';
+import 'package:splitify/features/activity/presentation/group_activity_screen.dart';
 import 'package:splitify/features/balances/application/balance_views.dart';
 import 'package:splitify/features/balances/application/balances_providers.dart';
 import 'package:splitify/features/balances/presentation/balance_copy.dart';
-import 'package:splitify/features/groups/application/groups_providers.dart';
-import 'package:splitify/features/activity/presentation/group_activity_screen.dart';
 import 'package:splitify/features/expenses/presentation/expense_list.dart';
+import 'package:splitify/features/expenses/presentation/expense_routes.dart';
+import 'package:splitify/features/groups/application/groups_providers.dart';
+import 'package:splitify/features/groups/presentation/group_hero_extras.dart';
+import 'package:splitify/features/groups/presentation/group_notes_screen.dart' show GroupRoutes;
 import 'package:splitify/features/groups/presentation/group_tabs.dart';
 import 'package:splitify/features/groups/presentation/group_visuals.dart';
 import 'package:splitify/features/groups/presentation/invite_sheet.dart';
+import 'package:splitify/features/payments/presentation/settle_picker.dart';
+import 'package:splitify/features/search/presentation/search_screen.dart' show SearchRoutes;
+import 'package:splitify/features/sync/presentation/sync_refresh.dart';
 import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/components/components.dart';
 import 'package:splitify/ui/theme/theme.dart';
-import 'package:splitify/features/expenses/presentation/expense_routes.dart';
-import 'package:splitify/features/payments/presentation/settle_picker.dart';
-import 'package:splitify/features/sync/presentation/sync_refresh.dart';
 
 /// Group detail (`/groups/:id`, 455 hero + 712 tabs): generated cover hero with back, invite and settings,
 /// serif name, status pill, avatar stack; FolderTabs Expenses · Balances · Totals; sticky Add expense /
@@ -42,21 +46,6 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
     'totals' => 2,
     _ => 0,
   };
-
-  /// The page scrolled the sheet under the status bar: the rows below the sheet header are not inside the
-  /// [OverlapColumn], so its own scrim is gone once it scrolls away (S-255) — this one stays.
-  final _heroKey = GlobalKey();
-  bool _underBar = false;
-
-  bool _onScroll(ScrollUpdateNotification n) {
-    if (n.depth != 0) return false;
-    final hero = _heroKey.currentContext?.size?.height;
-    if (hero == null) return false;
-    final under =
-        n.metrics.pixels >= hero - AppSpacing.sheetOverlap - MediaQuery.paddingOf(context).top;
-    if (under != _underBar) setState(() => _underBar = under);
-    return false;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,9 +87,12 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
         slivers: [
           SliverToBoxAdapter(
             child: OverlapColumn(
-              top: KeyedSubtree(
-                key: _heroKey,
-                child: _Hero(group: group, members: members, me: me, balances: balances),
+              top: _Hero(
+                group: group,
+                members: members,
+                me: me,
+                balances: balances,
+                onBalances: () => setState(() => _tab = 1),
               ),
               bottom: OverlapSheet(
                 padding: const EdgeInsets.fromLTRB(
@@ -150,14 +142,20 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
             FadeIn(
               key: const ValueKey(0),
               sliver: true,
-              child: SliverPadding(
-                padding: sides,
-                sliver: ExpenseListSliver(groupId: group.id),
+              child: SliverContentWidth(
+                maxWidth: AppSpacing.maxPage,
+                sliver: SliverPadding(
+                  padding: sides,
+                  sliver: ExpenseListSliver(groupId: group.id),
+                ),
               ),
             ),
-            SliverPadding(
-              padding: sides,
-              sliver: SliverToBoxAdapter(child: GroupActivitySection(groupId: group.id)),
+            SliverContentWidth(
+              maxWidth: AppSpacing.maxPage,
+              sliver: SliverPadding(
+                padding: sides,
+                sliver: SliverToBoxAdapter(child: GroupActivitySection(groupId: group.id)),
+              ),
             ),
           ],
           SliverToBoxAdapter(child: SizedBox(height: bottomSpace)),
@@ -165,23 +163,8 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
       ),
     );
     return Scaffold(
-      body: Stack(
-        children: [
-          NotificationListener<ScrollUpdateNotification>(
-            onNotification: _onScroll,
-            child: scrolled,
-          ),
-          if (_underBar)
-            Positioned(
-              key: const Key('group-status-scrim'),
-              top: 0,
-              left: 0,
-              right: 0,
-              height: MediaQuery.paddingOf(context).top,
-              child: ColoredBox(color: context.colors.bg),
-            ),
-        ],
-      ),
+      // The rows are slivers after the hero: the page's HeroScrim (AppRoute) keeps the status-bar band.
+      body: scrolled,
       bottomNavigationBar: archived ? null : _ActionBar(groupId: widget.groupId),
     );
   }
@@ -219,7 +202,8 @@ class _ActionBar extends StatelessWidget {
       variant: PillVariant.money,
       onPressed: () => unawaited(context.push(ExpenseRoutes.add(groupId))),
     );
-    final large = MediaQuery.textScalerOf(context).scale(1) > 1.4;
+    // Stacked when side by side would wrap "Add expense" (S-446).
+    final large = StickyActionBar.stacks(context);
     return StickyActionBar(
       primary: large
           ? Column(
@@ -242,12 +226,21 @@ class _ActionBar extends StatelessWidget {
 }
 
 class _Hero extends ConsumerWidget {
-  const _Hero({required this.group, required this.members, required this.me, this.balances});
+  const _Hero({
+    required this.group,
+    required this.members,
+    required this.me,
+    required this.onBalances,
+    this.balances,
+  });
 
   final LocalGroup group;
   final List<LocalMember> members;
   final String? me;
   final GroupBalances? balances;
+
+  /// Switches to the Balances tab ("+2 more" under the lines).
+  final VoidCallback onBalances;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -263,6 +256,13 @@ class _Hero extends ConsumerWidget {
         onPressed: () => _GroupDetailScreenState._close(context),
       ),
       actions: [
+        // Search this group (D-034 C6): the search page opens with the group already picked.
+        HeroIconButton(
+          key: const Key('group-search'),
+          icon: AppIcons.search,
+          tooltip: l.searchTooltip,
+          onPressed: () => unawaited(context.push(SearchRoutes.search(groupId: group.id))),
+        ),
         if (group.archivedAt == null)
           HeroIconButton(
             key: const Key('group-loan'),
@@ -286,12 +286,17 @@ class _Hero extends ConsumerWidget {
       title: group.name,
       child: Column(
         children: [
-          // The pill keeps its shape at 200 % text (like the serif titles, 06 §4).
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: AppText.maxSerifScale,
-            child: _StatusPill(
-              archived: group.archivedAt != null,
-              mine: balances?.myNets ?? const {},
+          // Who owes whom from my side under the pill (D-034 C1). The pill keeps its shape at 200 % text
+          // (like the serif titles, 06 §4).
+          GroupBalanceLines(
+            balances: group.archivedAt != null ? null : balances,
+            onMore: onBalances,
+            pill: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: AppText.maxSerifScale,
+              child: _StatusPill(
+                archived: group.archivedAt != null,
+                mine: balances?.myNets ?? const {},
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.s4),
@@ -307,6 +312,12 @@ class _Hero extends ConsumerWidget {
                 style: context.text.body.w(600).copyWith(color: c.onHero),
               ),
             ],
+          ),
+          // Trip dates and the notes chip (D-034 C4/C5).
+          GroupHeroChips(
+            group: group,
+            today: ref.watch(clockProvider).today(),
+            onNotes: () => unawaited(context.push(GroupRoutes.notes(group.id))),
           ),
         ],
       ),
@@ -330,6 +341,14 @@ class _StatusPill extends StatelessWidget {
       return StatusPill(label: l.archivedLabel, icon: AppIcons.archive, tone: StatusPillTone.glass);
     }
     final amounts = amountsText(mine);
+    // A new balance (an expense saved, a payment, a sync) cross-fades the pill in place (S-451).
+    return MotionSwitcher(
+      alignment: Alignment.center,
+      child: KeyedSubtree(key: ValueKey('group-pill-$amounts'), child: _pill(l, amounts)),
+    );
+  }
+
+  Widget _pill(AppLocalizations l, String amounts) {
     return switch (balanceStatusOf(mine.values)) {
       BalanceStatus.owed => StatusPill(
         key: const Key('group-status-owed'),

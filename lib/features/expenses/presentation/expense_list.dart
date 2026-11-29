@@ -8,6 +8,7 @@ import 'package:splitify/features/expenses/application/expense_draft.dart';
 import 'package:splitify/features/expenses/application/expense_providers.dart';
 import 'package:splitify/features/expenses/presentation/expense_copy.dart';
 import 'package:splitify/features/expenses/presentation/expense_routes.dart';
+import 'package:splitify/features/groups/domain/group_extras.dart';
 import 'package:splitify/features/payments/application/payment_providers.dart';
 import 'package:splitify/features/payments/presentation/payment_row.dart';
 import 'package:splitify/l10n/app_localizations.dart';
@@ -36,17 +37,8 @@ class ExpenseList extends ConsumerWidget {
         child: EmptyState(
           icon: AppIcons.receipt,
           title: l.expNoExpensesTitle,
+          // The group page's bar has Add expense: no second button here (D-033).
           message: l.expNoExpensesBody,
-          actions: [
-            PillButton(
-              key: const Key('expenses-empty-add'),
-              label: l.addExpense,
-              icon: AppIcons.add,
-              variant: PillVariant.money,
-              expand: false,
-              onPressed: () => unawaited(context.push(ExpenseRoutes.add(groupId))),
-            ),
-          ],
         ),
       ),
       AsyncData(:final value) => EntranceScope(
@@ -67,6 +59,9 @@ class ExpenseList extends ConsumerWidget {
 
 /// The newest [ExpenseList.pageSize] records, then "Show older" adds a page. [ExpenseList] builds every shown
 /// row (it sits in a plain column); [ExpenseListSliver] builds only the rows on screen (S-167, phase 19).
+/// Once everyone is settled up in every currency, the records up to the last settle-up fold into one
+/// "Show N settled expenses" row (D-034 C2, worked out on the phone from these same rows); search and export
+/// read their own lists, so they still see everything.
 class _Rows extends StatefulWidget {
   const _Rows({required this.views, this.payments = const [], this.sliver = false});
 
@@ -81,12 +76,40 @@ class _Rows extends StatefulWidget {
 class _RowsState extends State<_Rows> {
   int _limit = ExpenseList.pageSize;
 
+  /// The settled history is unfolded.
+  bool _showSettled = false;
+
+  /// Ids of the rows [_entries] shows, for [InsertMotionScope].
+  List<String> _shownIds = const [];
+
+  /// Ids of the records behind "Show settled expenses" (empty while any balance is open).
+  Set<String> _settled() => settledHistoryIds([
+    for (final v in widget.views)
+      (
+        id: v.expense.id,
+        date: v.expense.date,
+        createdAt: v.expense.createdAt,
+        currency: v.expense.currency.trim(),
+        deltas: expenseDeltas(v.paid, v.owed),
+      ),
+    for (final v in widget.payments)
+      (
+        id: v.payment.id,
+        date: v.payment.date,
+        createdAt: v.payment.createdAt,
+        currency: v.payment.currency.trim(),
+        deltas: paymentDeltas(v.payment.fromMember, v.payment.toMember, v.payment.amount),
+      ),
+  ]);
+
   /// Month headers, rows and the "Show older" button, in order, built only when asked for.
   List<WidgetBuilder> _entries(BuildContext context) {
     final views = widget.views;
     final payments = widget.payments;
     // Expenses and payments by date, newest first (both lists already are; merge keeps that).
-    final items = <(String date, Widget Function(bool divider) row)>[];
+    final settled = _settled();
+    final fold = settled.isNotEmpty && !_showSettled;
+    final items = <(String date, String id, Widget Function(bool divider) row)>[];
     var e = 0;
     var p = 0;
     while (e < views.length || p < payments.length) {
@@ -95,14 +118,21 @@ class _RowsState extends State<_Rows> {
           (e < views.length && views[e].expense.date.compareTo(payments[p].payment.date) >= 0);
       if (takeExpense) {
         final v = views[e++];
-        items.add((v.expense.date, (d) => ExpenseRow(view: v, showDivider: d, hero: true)));
+        if (fold && settled.contains(v.expense.id)) continue;
+        items.add((
+          v.expense.date,
+          v.expense.id,
+          (d) => ExpenseRow(view: v, showDivider: d, hero: true),
+        ));
       } else {
         final v = payments[p++];
-        items.add((v.payment.date, (d) => PaymentRow(view: v, showDivider: d)));
+        if (fold && settled.contains(v.payment.id)) continue;
+        items.add((v.payment.date, v.payment.id, (d) => PaymentRow(view: v, showDivider: d)));
       }
     }
     final entries = <WidgetBuilder>[];
     final shown = items.length < _limit ? items.length : _limit;
+    _shownIds = [for (var i = 0; i < shown; i++) items[i].$2];
     final headers = [
       for (var i = 0; i < items.length && i <= shown; i++)
         monthHeader(context, parseIsoDate(items[i].$1)),
@@ -116,8 +146,9 @@ class _RowsState extends State<_Rows> {
         entries.add((_) => _MonthHeader(text: header, first: first));
       }
       final divider = i + 1 < shown && headers[i + 1] == header;
-      final row = items[i].$2;
-      entries.add((_) => row(divider));
+      final (_, id, row) = items[i];
+      // A record that arrives while the list is open (saved, synced, unfolded) grows in (S-451).
+      entries.add((_) => InsertMotion(id: id, child: row(divider)));
     }
     final hidden = items.length - shown;
     if (hidden > 0) {
@@ -135,6 +166,18 @@ class _RowsState extends State<_Rows> {
         ),
       );
     }
+    if (settled.isNotEmpty && hidden <= 0) {
+      entries.add(
+        (context) => Padding(
+          padding: EdgeInsets.only(top: items.isEmpty ? 0 : AppSpacing.s4),
+          child: _SettledRow(
+            count: settled.length,
+            open: _showSettled,
+            onTap: () => setState(() => _showSettled = !_showSettled),
+          ),
+        ),
+      );
+    }
     return entries;
   }
 
@@ -142,16 +185,24 @@ class _RowsState extends State<_Rows> {
   Widget build(BuildContext context) {
     final entries = _entries(context);
     if (widget.sliver) {
-      return SliverList.builder(
-        itemCount: entries.length,
-        itemBuilder: (context, i) => Entrance(index: i, child: entries[i](context)),
+      return InsertMotionScope(
+        ids: _shownIds,
+        maxBatch: null,
+        child: SliverList.builder(
+          itemCount: entries.length,
+          itemBuilder: (context, i) => Entrance(index: i, child: entries[i](context)),
+        ),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, build) in entries.indexed) Entrance(index: i, child: build(context)),
-      ],
+    return InsertMotionScope(
+      ids: _shownIds,
+      maxBatch: null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, build) in entries.indexed) Entrance(index: i, child: build(context)),
+        ],
+      ),
     );
   }
 }
@@ -174,6 +225,27 @@ class ExpenseListSliver extends ConsumerWidget {
       ),
       _ => SliverToBoxAdapter(child: ExpenseList(groupId: groupId)),
     };
+  }
+}
+
+/// "Show 5 settled expenses" (D-034 C2) / "Hide settled expenses" at the end of the list.
+class _SettledRow extends StatelessWidget {
+  const _SettledRow({required this.count, required this.open, required this.onTap});
+
+  final int count;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return DashedListRow(
+      key: const Key('expenses-settled'),
+      icon: AppIcons.checkCircle,
+      label: open ? l.groupSettledHide : l.groupSettledShow(count),
+      showDivider: false,
+      onTap: onTap,
+    );
   }
 }
 

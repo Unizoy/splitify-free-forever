@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_sign_in/google_sign_in.dart' show GoogleSignInExceptionCode;
+import 'package:google_sign_in/google_sign_in.dart'
+    show GoogleSignInException, GoogleSignInExceptionCode;
 import 'package:mocktail/mocktail.dart';
 import 'package:splitify/data/remote/supabase_auth_repository.dart';
 import 'package:splitify/data/repositories/auth_repository.dart';
@@ -115,8 +117,33 @@ void main() {
     expect(await _code(broken.signInWithGoogle()), AuthFailureCode.notConfigured);
   });
 
-  test('Credential Manager errors map to failure codes (S-231)', () {
+  test('Credential Manager errors map to failure codes (S-231, S-500)', () {
     expect(googleFailure(GoogleSignInExceptionCode.canceled), isNull);
+    expect(
+      googleFailure(GoogleSignInExceptionCode.canceled, 'activity is cancelled by the user.'),
+      isNull,
+    );
+    // An app id / SHA-1 that Google Cloud does not know: the account is picked, then Credential Manager
+    // answers "canceled" with this message (google_sign_in_android README), or a developer-console error.
+    expect(
+      googleFailure(GoogleSignInExceptionCode.canceled, '[16] Account reauth failed.'),
+      AuthFailureCode.notConfigured,
+    );
+    expect(
+      googleFailure(
+        GoogleSignInExceptionCode.unknownError,
+        '[28444] Developer console is not set up correctly.',
+      ),
+      AuthFailureCode.notConfigured,
+    );
+    expect(
+      googleFailure(GoogleSignInExceptionCode.unknownError, '[10] DEVELOPER_ERROR'),
+      AuthFailureCode.notConfigured,
+    );
+    expect(
+      googleFailure(GoogleSignInExceptionCode.unknownError, '[7] Network error'),
+      AuthFailureCode.offline,
+    );
     expect(
       googleFailure(GoogleSignInExceptionCode.clientConfigurationError),
       AuthFailureCode.notConfigured,
@@ -135,6 +162,68 @@ void main() {
     }
   });
 
+  test(
+    'readGoogleIdToken: every failure is an AuthFailure, only a cancel is null (S-500)',
+    () async {
+      Future<Object?> run(Future<String?> Function() body) async {
+        try {
+          return await readGoogleIdToken(body);
+        } on AuthFailure catch (e) {
+          return e.code;
+        }
+      }
+
+      expect(await run(() async => 'tok'), 'tok');
+      expect(
+        await run(
+          () async => throw const GoogleSignInException(code: GoogleSignInExceptionCode.canceled),
+        ),
+        isNull,
+      );
+      expect(
+        await run(
+          () async => throw const GoogleSignInException(
+            code: GoogleSignInExceptionCode.canceled,
+            description: '[16] Account reauth failed.',
+          ),
+        ),
+        AuthFailureCode.notConfigured,
+      );
+      expect(
+        await run(
+          () async => throw const GoogleSignInException(
+            code: GoogleSignInExceptionCode.clientConfigurationError,
+          ),
+        ),
+        AuthFailureCode.notConfigured,
+      );
+      // No token in a "successful" answer, a plugin error and anything else: a message, never a spinner.
+      expect(await run(() async => null), AuthFailureCode.unknown);
+      expect(await run(() async => throw PlatformException(code: 'x')), AuthFailureCode.unknown);
+      expect(await run(() async => throw StateError('init failed')), AuthFailureCode.unknown);
+      expect(await run(() async => throw const SocketException('x')), AuthFailureCode.offline);
+    },
+  );
+
+  test('the signed-in user carries its sign-in methods (S-503)', () {
+    final linked = sb.User(
+      id: 'u2',
+      appMetadata: const {
+        'provider': 'email',
+        'providers': ['email', 'google'],
+      },
+      userMetadata: const {},
+      aud: 'authenticated',
+      createdAt: '2026-11-21T00:00:00Z',
+      email: 'g@splitify.test',
+    );
+    when(() => auth.currentUser).thenReturn(linked);
+    expect(repo.currentUser?.providers, {'email', 'google'});
+    expect(repo.currentUser?.hasGoogle, isTrue);
+    when(() => auth.currentUser).thenReturn(_user);
+    expect(repo.currentUser?.hasGoogle, isFalse);
+  });
+
   test('sign out also clears the Google credential, best effort', () async {
     final google = _Google('t');
     await SupabaseAuthRepository(auth: auth, functions: functions, google: google).signOut();
@@ -143,6 +232,31 @@ void main() {
     await SupabaseAuthRepository(auth: auth, functions: functions, google: failing).signOut();
     expect(failing.signOuts, 1);
     verify(() => auth.signOut(scope: sb.SignOutScope.local)).called(2);
+  });
+
+  test('sign out again when a token refresh saved a new session in between (R5, S-483)', () async {
+    // App start / resume refreshes an expired token; its new session landed after signOut removed the old one
+    // and the person stayed signed in (device run, round 5).
+    final left = [_session, null];
+    when(() => auth.currentSession).thenAnswer((_) => left.removeAt(0));
+    await repo.signOut();
+    verify(() => auth.signOut(scope: sb.SignOutScope.local)).called(2);
+
+    // A session that keeps coming back does not loop for ever.
+    when(() => auth.currentSession).thenReturn(_session);
+    await repo.signOut();
+    verify(() => auth.signOut(scope: sb.SignOutScope.local)).called(3);
+  });
+
+  test('a signedOut event never reads as signed in (R5, S-483)', () async {
+    when(() => auth.onAuthStateChange).thenAnswer(
+      (_) => Stream.fromIterable([
+        sb.AuthState(sb.AuthChangeEvent.tokenRefreshed, _session),
+        // The refresh above re-saved the session, so the sign-out event still carries it.
+        sb.AuthState(sb.AuthChangeEvent.signedOut, _session),
+      ]),
+    );
+    expect(await repo.authStateChanges().toList(), [isA<AuthUser>(), isNull]);
   });
 
   test('email code: send and verify', () async {

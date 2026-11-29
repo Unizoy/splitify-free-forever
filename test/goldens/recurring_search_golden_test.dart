@@ -16,12 +16,15 @@ import 'package:splitify/features/expenses/presentation/expense_detail_screen.da
 import 'package:splitify/features/recurring/application/recurring_providers.dart';
 import 'package:splitify/features/recurring/application/repeat_draft.dart';
 import 'package:splitify/features/recurring/presentation/recurring_tile.dart';
+import 'package:splitify/features/recurring/presentation/repeat_picker.dart';
 import 'package:splitify/features/search/application/search_controller.dart';
+import 'package:splitify/features/search/application/search_everything.dart';
 import 'package:splitify/features/search/presentation/search_screen.dart';
 import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/components/components.dart';
 
 import '../features/expenses/expense_fixtures.dart';
+import '../support/attachment_fixtures.dart';
 import 'golden_support.dart';
 
 /// One golden scenario: the screen, its overrides and the frame height at text scale 1.0.
@@ -32,7 +35,6 @@ typedef _Case = (
   double h,
 );
 
-const ExpenseEditorArgs _newArgs = (groupId: gid, expenseId: null);
 const _tid = 't1';
 
 LocalRecurring _template({
@@ -118,10 +120,15 @@ List<Override> _search(SearchState s, List<SearchHit> hits) => [
   searchControllerProvider(null).overrideWith(() => _FixedSearch(s)),
   searchResultsProvider(null).overrideWithValue(AsyncData(hits)),
   searchGroupsProvider.overrideWith((ref) => Stream.value([sampleGroup()])),
+  // D-034 WP-D: payments and comments are searched too; none here, and no recent searches.
+  searchPaymentHitsProvider(null).overrideWithValue(const AsyncData([])),
+  searchCommentHitsProvider(null).overrideWithValue(const AsyncData([])),
+  recentSearchesProvider.overrideWithBuild((ref, notifier) => const []),
 ];
 
 List<Override> _detail(LocalExpense e, LocalRecurring t) => [
   expenseViewProvider(e.id).overrideWithValue(AsyncData(sampleView(e))),
+  noAttachments(e.id),
   expenseGroupProvider(gid).overrideWith((ref) => Stream.value(sampleGroup())),
   commentThreadProvider((groupId: gid, targetType: 'expense', targetId: e.id))
       .overrideWithValue(const AsyncData([])),
@@ -132,46 +139,35 @@ List<Override> _detail(LocalExpense e, LocalRecurring t) => [
 List<_Case> _cases() => [
   (
     'repeat_editor_details',
-    () => const ExpenseEditorScreen(groupId: gid, initialStep: EditorStep.details),
-    () => [
-      expenseEditorProvider(_newArgs).overrideWith(
-        () => FixedEditorController(
-          _newArgs,
-          sampleDraft(
-            expenseId: null,
-            description: 'Villa rent',
-            category: 'rent.rent',
-            canRepeat: true,
-            repeat: RepeatDraft(
-              interval: RecurrenceInterval.monthly,
-              endsOn: DateTime(2027, 3, 31),
-            ),
-          ),
-        ),
+    () => _SheetHost(
+      title: (l) => l.repeatLabel,
+      child: RepeatPicker(
+        value: RepeatDraft(interval: RecurrenceInterval.monthly, endsOn: DateTime(2027, 3, 31)),
+        start: fixedToday,
+        today: fixedToday,
+        onChanged: (_) {},
       ),
-    ],
-    1250,
+    ),
+    () => const <Override>[],
+    700,
   ),
   (
     'repeat_editor_end_error',
-    () => const ExpenseEditorScreen(groupId: gid, initialStep: EditorStep.details),
-    () => [
-      expenseEditorProvider(_newArgs).overrideWith(
-        () => FixedEditorController(
-          _newArgs,
-          sampleDraft(
-            expenseId: null,
-            canRepeat: true,
-            repeat: RepeatDraft(interval: RecurrenceInterval.weekly, endsOn: DateTime(2026, 11, 1)),
-          ),
-        ),
+    () => _SheetHost(
+      title: (l) => l.repeatLabel,
+      child: RepeatPicker(
+        value: RepeatDraft(interval: RecurrenceInterval.weekly, endsOn: DateTime(2026, 11, 1)),
+        start: fixedToday,
+        today: fixedToday,
+        onChanged: (_) {},
       ),
-    ],
-    1250,
+    ),
+    () => const <Override>[],
+    700,
   ),
   (
     'repeat_future_copies',
-    () => const ExpenseEditorScreen(templateId: _tid, initialStep: EditorStep.details),
+    () => const ExpenseEditorScreen(templateId: _tid),
     () => [
       templateEditorProvider(_tid).overrideWith(
         () => FixedEditorController(

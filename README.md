@@ -6,29 +6,29 @@ settle up. It works offline. No ads, no limits, free forever.
 
 ## Features
 
+Everything Splitwise Pro has, free.
+
 - Sign in with Google or a one-time code sent by email.
-- Groups for trips, homes and couples, with generated covers or your own photo. Add people by name; they can
-  claim their spot later through an invite code or QR.
-- Friends: see what you and each person owe across all your groups, and add expenses with just the two of you.
-- Five ways to split (equally, exact amounts, percentages, shares, adjustments) and several people paying.
-- Loans: money lent or borrowed outside a bill.
-- Receipt photos.
-- Automatic categories: type "Swiggy", "Uber" or "electricity" and the category is picked for you. Change it
-  once and Splitify remembers your choice on this phone.
-- Balances per currency, with an optional "simplify debts" view that never changes what anyone owes overall.
-- Settle up and pay via UPI. A payment is recorded only when you tap "Mark as paid".
+- **Add an expense on one screen.** Split it equally, by exact amounts, percentages, shares, adjustments or by
+  items (tax and tip shared in proportion), with one or several payers. Two-person expenses take one tap.
+- **Scan a receipt** on the phone, even offline, and attach several photos and PDFs to an expense.
+- Groups for trips, homes and couples, with covers, trip dates, shared notes, settle-up reminders and a filter.
+  Add people by name or from your contacts (names only); they can claim their spot later through an invite or QR.
+- Friends: balances with each person across all groups, expenses with several friends and no group, friend codes
+  (QR), and "settle everything" with one friend in one go.
+- Balances per currency, with an optional "simplify debts" view that never changes what anyone owes overall, and
+  "Show in INR" using the saved rates.
+- Settle up and pay via UPI. A payment is recorded only when you tap "Mark as paid". Reminders as push, or as a
+  message you share with people who don't use the app.
 - Works offline: everything is saved on the phone first and syncs when you are back online.
-- Edit history for every expense and payment, and restore for deleted expenses, payments and groups.
-- Comments on expenses and payments.
-- Push and in-app notifications, and payment reminders.
+- Edit history, restore for anything deleted, and comments on expenses and payments.
+- Push and in-app notifications, and an optional monthly summary.
 - Other currencies, with the exchange rate saved on each expense.
-- Repeating expenses (weekly, every 2 weeks, monthly, yearly).
-- Search across all your expenses, even offline.
-- Spending charts by category and month, and CSV export.
-- Import a group from a Splitwise CSV export.
-- App lock with your fingerprint or screen lock.
-- Home screen widget with your overall balance.
-- Light and dark themes.
+- Repeating expenses, automatic categories ("Swiggy" → Takeaway) and a default payer per group.
+- Search everything (expenses, payments, comments), spending charts and trends, and totals by month.
+- Download all your data as a backup (JSON + CSV), and import from a Splitwise CSV export.
+- App lock, home-screen widget, light and dark themes. Works on small phones, tablets and with large text.
+- Optional crash reports with no personal data (you can turn them off).
 
 ## Screenshots
 

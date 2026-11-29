@@ -19,6 +19,7 @@ class AmountRow extends StatelessWidget {
     this.unsynced = false,
     this.onTap,
     this.showDivider = true,
+    this.dense = false,
     super.key,
   });
 
@@ -39,13 +40,16 @@ class AmountRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool showDivider;
 
+  /// Tighter rows for long feeds (Activity, D-033).
+  final bool dense;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final color = tone.textColor(c);
     final sign = tone.sign;
     final signed = sign.isEmpty ? amountText : '$sign$amountText';
-    final large = MediaQuery.textScalerOf(context).scale(1) > 1.4;
+    final large = context.stackRows;
 
     final left = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,7 +77,8 @@ class AmountRow extends StatelessWidget {
       crossAxisAlignment: large ? CrossAxisAlignment.start : CrossAxisAlignment.end,
       children: [
         if (amountText.isNotEmpty)
-          Text(signed, style: context.text.title.w(700).copyWith(color: color)),
+          // The list-amount token: tabular figures, so amounts line up row to row (S-443).
+          Text(signed, style: context.text.amount.w(700).copyWith(color: color)),
         if (amountCaption != null)
           Text(amountCaption!, style: context.text.caption.copyWith(color: color)),
       ],
@@ -88,7 +93,7 @@ class AmountRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
+              padding: EdgeInsets.symmetric(vertical: dense ? AppSpacing.s3 : AppSpacing.s4),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

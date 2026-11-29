@@ -35,18 +35,11 @@ class GoogleSignInIdTokenSource implements GoogleIdTokenSource {
   }
 
   @override
-  Future<String?> idToken() async {
+  Future<String?> idToken() => readGoogleIdToken(() async {
     await _init();
-    try {
-      final account = await GoogleSignIn.instance.authenticate();
-      return account.authentication.idToken;
-    } on GoogleSignInException catch (e) {
-      final code = googleFailure(e.code);
-      if (code == null) return null;
-      _log.warning('Google sign-in failed: ${e.code.name} ${e.description ?? ''}');
-      throw AuthFailure(code);
-    }
-  }
+    final account = await GoogleSignIn.instance.authenticate();
+    return account.authentication.idToken;
+  });
 
   @override
   Future<void> signOut() async {
@@ -55,13 +48,54 @@ class GoogleSignInIdTokenSource implements GoogleIdTokenSource {
   }
 }
 
-/// Credential Manager errors -> [AuthFailureCode]; null = the person closed the sheet (S-231).
-AuthFailureCode? googleFailure(GoogleSignInExceptionCode code) => switch (code) {
-  GoogleSignInExceptionCode.canceled => null,
-  GoogleSignInExceptionCode.clientConfigurationError ||
-  GoogleSignInExceptionCode.providerConfigurationError => AuthFailureCode.notConfigured,
-  _ => AuthFailureCode.unknown,
-};
+/// Runs the Google sheet ([authenticate] returns its ID token): null only when the person closed it; every
+/// other outcome, a missing token and errors that are not Google's included, is an [AuthFailure] whose real
+/// cause goes to the debug log, so the screen always shows a message and never keeps a spinner (S-500).
+Future<String?> readGoogleIdToken(Future<String?> Function() authenticate) async {
+  try {
+    final token = await authenticate();
+    if (token != null) return token;
+    _log.warning('Google sign-in failed: no ID token in the credential');
+    throw const AuthFailure(AuthFailureCode.unknown);
+  } on AuthFailure {
+    rethrow;
+  } on GoogleSignInException catch (e) {
+    final code = googleFailure(e.code, e.description);
+    _log.warning(
+      'Google sign-in ${code == null ? 'cancelled' : 'failed'}: code=${e.code.name} '
+      'description=${e.description} details=${e.details}',
+    );
+    if (code == null) return null;
+    throw AuthFailure(code);
+  } on SocketException catch (e) {
+    _log.warning('Google sign-in failed: $e');
+    throw const AuthFailure(AuthFailureCode.offline);
+  } on Object catch (e) {
+    _log.warning('Google sign-in failed: ${e.runtimeType} $e');
+    throw const AuthFailure(AuthFailureCode.unknown);
+  }
+}
+
+/// Credential Manager messages of a Google Cloud set-up that does not know this app id + signing SHA-1:
+/// "[16] Account reauth failed." comes as a cancel after the account was picked (google_sign_in_android
+/// README), "[28444] Developer console is not set up correctly." / "[10]" (DEVELOPER_ERROR) as other errors.
+const _setUpHints = ['reauth', '28444', 'developer console', 'developer_error', '[10]'];
+
+/// Credential Manager messages of a missing network ("[7]" = NETWORK_ERROR).
+const _networkHints = ['network', '[7]'];
+
+/// Credential Manager errors -> [AuthFailureCode]; null = the person closed the sheet (S-231, S-500).
+AuthFailureCode? googleFailure(GoogleSignInExceptionCode code, [String? description]) {
+  final d = (description ?? '').toLowerCase();
+  if (_setUpHints.any(d.contains)) return AuthFailureCode.notConfigured;
+  if (_networkHints.any(d.contains)) return AuthFailureCode.offline;
+  return switch (code) {
+    GoogleSignInExceptionCode.canceled => null,
+    GoogleSignInExceptionCode.clientConfigurationError ||
+    GoogleSignInExceptionCode.providerConfigurationError => AuthFailureCode.notConfigured,
+    _ => AuthFailureCode.unknown,
+  };
+}
 
 /// [AuthRepository] over Supabase Auth + the `delete-account` Edge Function.
 class SupabaseAuthRepository implements AuthRepository {
@@ -73,13 +107,28 @@ class SupabaseAuthRepository implements AuthRepository {
   /// Null when no Google client id is configured (D-020).
   final GoogleIdTokenSource? google;
 
-  static AuthUser? _user(sb.User? u) => u == null ? null : AuthUser(id: u.id, email: u.email);
+  static AuthUser? _user(sb.User? u) =>
+      u == null ? null : AuthUser(id: u.id, email: u.email, providers: _providers(u));
+
+  /// The account's sign-in methods: its identities plus `app_metadata.providers` (S-503).
+  static Set<String> _providers(sb.User u) {
+    final listed = u.appMetadata['providers'];
+    return {
+      ...?u.identities?.map((i) => i.provider),
+      if (listed is List) ...listed.whereType<String>(),
+      if (u.appMetadata['provider'] case final String p) p,
+    };
+  }
 
   @override
   AuthUser? get currentUser => _user(auth.currentUser);
 
+  /// A sign-out event always reads as signed out: when a token refresh re-saved the session during the
+  /// sign-out, the event still carries that session (S-483).
   @override
-  Stream<AuthUser?> authStateChanges() => auth.onAuthStateChange.map((s) => _user(s.session?.user));
+  Stream<AuthUser?> authStateChanges() => auth.onAuthStateChange.map(
+    (s) => s.event == sb.AuthChangeEvent.signedOut ? null : _user(s.session?.user),
+  );
 
   @override
   Future<void> signInWithGoogle() => _guard(() async {
@@ -113,7 +162,7 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() => _guard(() async {
-    await auth.signOut(scope: sb.SignOutScope.local);
+    await _signOutHere();
     try {
       await google?.signOut();
     } on Object catch (e) {
@@ -126,8 +175,20 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<void> deleteAccount() => _guard(() async {
     final r = await functions.invoke('delete-account', method: sb.HttpMethod.post);
     if (r.status != 200) throw const AuthFailure(AuthFailureCode.unknown);
-    await auth.signOut(scope: sb.SignOutScope.local);
+    await _signOutHere();
   });
+
+  /// Signs out on this phone. A token refresh already on its way (app start, resume) can save its new session
+  /// after the sign-out removed the old one, which left the person signed in (device run, round 5, S-483): sign
+  /// out again while a session is left, a few times at most.
+  Future<void> _signOutHere() async {
+    for (var i = 0; i < 2; i++) {
+      await auth.signOut(scope: sb.SignOutScope.local);
+      if (auth.currentSession == null) return;
+      _log.info('a refreshed session came back after sign-out: signing out again');
+    }
+    await auth.signOut(scope: sb.SignOutScope.local);
+  }
 
   Future<void> _guard(Future<void> Function() body) async {
     try {

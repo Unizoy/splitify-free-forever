@@ -76,7 +76,7 @@ class UpiResultSheet extends StatelessWidget {
               const SizedBox(height: AppSpacing.s1),
               Text(
                 listMoney(amountMinor, UpiLinkBuilder.currency),
-                style: context.text.title.w(700).copyWith(color: c.textPrimary),
+                style: context.text.amount.w(700).copyWith(color: c.textPrimary),
               ),
               const SizedBox(height: AppSpacing.s1),
               Text(
@@ -143,7 +143,7 @@ class _UpiFallbacksState extends State<UpiFallbacks> {
   Future<void> _copy(String which, String text) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    unawaited(HapticFeedback.selectionClick());
+    AppHaptics.selection();
     setState(() => _copied = which);
     _reset?.cancel();
     _reset = Timer(const Duration(seconds: 2), () {

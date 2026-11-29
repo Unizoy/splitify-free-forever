@@ -19,6 +19,7 @@ class PullApplier {
     'groups',
     'group_members',
     'expenses',
+    'expense_attachments',
     'payments',
     'comments',
     'recurring_templates',
@@ -28,6 +29,7 @@ class PullApplier {
   static const _groupScoped = [
     'group_members',
     'expenses',
+    'expense_attachments',
     'payments',
     'comments',
     'recurring_templates',
@@ -53,6 +55,9 @@ class PullApplier {
         final id = row['id']! as String;
         if (pending.contains(id)) continue;
         final values = columnValues(table, row);
+        // 0028 (W2-X F11): the server keeps an ad-hoc group as type 'other' + is_adhoc; the phone as 'adhoc'.
+        if (name == 'groups' && row['is_adhoc'] == true)
+          values['type'] = const Variable<Object>('adhoc');
         if (hasState) values['sync_state'] = const Variable<Object>(SyncState.synced);
         await insertRaw(db, table, values, replace: true);
         if (name == 'expenses') {
@@ -82,8 +87,18 @@ class PullApplier {
     await dao.setCursor(SyncDao.userScope, page.userSeq);
   });
 
-  /// Lost access to a group: its local rows, outbox items and cursor go.
+  /// Lost access to a group: its local rows, outbox items, waiting uploads and cursor go.
   Future<void> forgetGroup(String groupId) async {
+    // R4 (S-461): uploads for its records (cover, receipts, attachments) would only be refused from now on,
+    // retried until skipped and then listed in "Sync & storage" for good.
+    await db.customUpdate(
+      'DELETE FROM pending_uploads WHERE record_id = ?1 '
+      'OR record_id IN (SELECT id FROM expenses WHERE group_id = ?1) '
+      'OR record_id IN (SELECT id FROM expense_attachments WHERE group_id = ?1)',
+      variables: [Variable<String>(groupId)],
+      updates: {db.pendingUploads},
+      updateKind: UpdateKind.delete,
+    );
     for (final name in _groupScoped) {
       await db.customUpdate(
         'DELETE FROM "$name" WHERE group_id = ?',

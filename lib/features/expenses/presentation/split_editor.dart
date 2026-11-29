@@ -10,18 +10,27 @@ import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/components/components.dart';
 import 'package:splitify/ui/theme/theme.dart';
 
-/// Split-type row `= · 1.23 · % · 1:2 · ±` (Splitwise order, #5–9) with the chosen kind's help line.
+/// Split-type row `= · 1.23 · % · 1:2 · ±` (Splitwise order, #5–9) with the chosen kind's help line, and
+/// the "By items" chip (D-034 A2) when [onItems] is given.
 class SplitKindPicker extends StatelessWidget {
   const SplitKindPicker({
     required this.value,
     required this.onChanged,
     this.kinds = SplitKind.values,
+    this.items = false,
+    this.onItems,
     super.key,
   });
 
   final SplitKind value;
   final ValueChanged<SplitKind> onChanged;
   final List<SplitKind> kinds;
+
+  /// The Items split is on (it is saved as exact amounts, so `1.23` stays lit with the chip).
+  final bool items;
+
+  /// Turns the Items split on; null hides the chip (the group default split has no items).
+  final VoidCallback? onItems;
 
   static String symbol(SplitKind k) => switch (k) {
     SplitKind.equal => '=',
@@ -51,16 +60,28 @@ class SplitKindPicker extends StatelessWidget {
             ],
           ),
         ),
+        if (onItems != null) ...[
+          const SizedBox(height: AppSpacing.s2),
+          Center(
+            child: IconChip(
+              key: const Key('split-items'),
+              label: l.entrySplitItems,
+              icon: AppIcons.receipt,
+              selected: items,
+              onTap: onItems,
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.s3),
         Text.rich(
           TextSpan(
             children: [
               TextSpan(
-                text: l.splitKind(value),
+                text: items ? l.entrySplitItems : l.splitKind(value),
                 style: context.text.bodySmall.w(700).copyWith(color: c.textPrimary),
               ),
               const TextSpan(text: '  ·  '),
-              TextSpan(text: l.splitHint(value)),
+              TextSpan(text: items ? l.entrySplitItemsHint : l.splitHint(value)),
             ],
           ),
           textAlign: TextAlign.center,
@@ -284,7 +305,7 @@ class _TickCircle extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     void tap() {
-      HapticFeedback.selectionClick();
+      AppHaptics.selection();
       onTap();
     }
 
@@ -296,7 +317,7 @@ class _TickCircle extends StatelessWidget {
       onTap: tap,
       child: Pressable(
         onTap: () {
-          HapticFeedback.selectionClick();
+          AppHaptics.selection();
           onTap();
         },
         circle: true,
@@ -412,7 +433,7 @@ class _ValueFieldState extends State<ValueField> {
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
                     hintText: 0.toString(),
-                    hintStyle: style.copyWith(color: c.textTertiary),
+                    hintStyle: style.copyWith(color: c.textSecondary),
                   ),
                 ),
               ),
@@ -430,9 +451,16 @@ class _ValueFieldState extends State<ValueField> {
 
 /// The live footer line: check or warning icon with text in `owedText` / `oweText`.
 class SplitFooterLine extends StatelessWidget {
-  const SplitFooterLine({required this.footer, super.key});
+  const SplitFooterLine({
+    required this.footer,
+    this.textKey = const Key('split-footer'),
+    super.key,
+  });
 
   final SplitFooter footer;
+
+  /// Key of the text (tests read the footer through it).
+  final Key textKey;
 
   @override
   Widget build(BuildContext context) {
@@ -447,7 +475,7 @@ class SplitFooterLine extends StatelessWidget {
           Expanded(
             child: Text(
               footer.text,
-              key: const Key('split-footer'),
+              key: textKey,
               style: context.text.bodySmall.w(600).copyWith(color: color),
             ),
           ),

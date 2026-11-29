@@ -1,7 +1,7 @@
 name: splitify
 description: "Splitify Free Forever - free, open-source expense splitting for India."
 publish_to: 'none'
-version: 0.2.0+3
+version: 0.3.2+5002
 
 environment:
   sdk: ^3.14.0
@@ -22,8 +22,12 @@ dependencies:
   workmanager: ^0.10.10
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
+  # W2-Y / S-436: crash reports (no personal data, opt-out in Account settings); off without google-services.json.
+  firebase_crashlytics: ^6.1.0
   flutter_local_notifications: ^23.0.3
   google_sign_in: ^7.2.0
+  # S-502: emails the sign-in screen remembers are kept as SHA-256 hashes (already a transitive dependency).
+  crypto: ^3.0.6
   image_picker: ^1.2.4
   # S-110: set useAndroidPhotoPicker (Android photo picker, no storage permission); same federated plugin.
   image_picker_android: ^0.8.13+25
@@ -34,6 +38,8 @@ dependencies:
   url_launcher: ^6.3.3
   share_plus: ^13.3.1
   csv: ^8.0.0
+  # R4 / S-473: cut user text by whole characters (grapheme clusters); already shipped with Flutter.
+  characters: ^1.4.1
   file_picker: ^13.4.0
   path_provider: ^2.1.6
   fl_chart: ^1.3.1
@@ -45,6 +51,9 @@ dependencies:
   logging: ^1.3.0
   shared_preferences: ^2.5.6
   flutter_animate: ^4.5.2
+  # D-034 / S-370: receipt scanning on the phone. Bundled Latin model only (the plugin links the other scripts
+  # compileOnly), so it works offline without Google Play services.
+  google_mlkit_text_recognition: ^1.0.3
 
 dev_dependencies:
   flutter_test: {sdk: flutter}

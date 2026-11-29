@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Replaces the debug/profile manifest only when SPLITIFY_SOFTWARE_RENDERING=1 (S-481, build.gradle.kts):
+         Flutter's CPU renderer for the headless emulator. Keep the INTERNET permission of the debug manifest. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application>
+        <meta-data android:name="io.flutter.embedding.android.EnableSoftwareRendering" android:value="true" />
+        <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" />
+    </application>
+</manifest>

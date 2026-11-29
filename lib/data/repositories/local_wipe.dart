@@ -1,17 +1,18 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:logging/logging.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:splitify/data/local/sign_in_memory.dart';
 
 final _log = Logger('auth');
 
 /// Removes everything this phone stored for the signed-in person (phase 05 T8, 04 §7): the local database,
-/// secure storage and preferences, except the theme choice.
+/// secure storage and preferences, except the theme choice and the hashed sign-in memory (S-502).
 class LocalWipe {
   LocalWipe({
     required this.prefs,
     FlutterSecureStorage? secure,
     this.clearDatabase,
-    this.keep = const {'theme_mode'},
+    this.keep = const {'theme_mode', ...SignInMemory.keys},
   }) : _secure = secure ?? const FlutterSecureStorage();
 
   final SharedPreferences prefs;

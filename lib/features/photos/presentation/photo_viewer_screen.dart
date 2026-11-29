@@ -3,6 +3,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:splitify/data/remote/media_remote.dart';
+import 'package:splitify/features/photos/application/photo_providers.dart';
 import 'package:splitify/features/photos/presentation/stored_photo.dart';
 import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/components/components.dart';
@@ -16,8 +19,10 @@ class PhotoViewerScreen extends StatefulWidget {
     this.bytes,
     this.bucket,
     this.path,
+    this.placeholderPath,
     this.onReplace,
     this.onRemove,
+    this.heroTag,
     super.key,
   }) : assert(bytes != null || (bucket != null && path != null), 'a photo to show');
 
@@ -28,21 +33,28 @@ class PhotoViewerScreen extends StatefulWidget {
     Uint8List? bytes,
     String? bucket,
     String? path,
+    String? placeholderPath,
     Future<bool> Function()? onReplace,
     Future<bool> Function()? onRemove,
-  }) => Navigator.of(context, rootNavigator: true).push(
-    MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (_) => PhotoViewerScreen(
-        title: title,
-        bytes: bytes,
-        bucket: bucket,
-        path: path,
-        onReplace: onReplace,
-        onRemove: onRemove,
-      ),
-    ),
-  );
+    Object? heroTag,
+  }) {
+    Widget page(BuildContext _) => PhotoViewerScreen(
+      title: title,
+      bytes: bytes,
+      bucket: bucket,
+      path: path,
+      placeholderPath: placeholderPath,
+      onReplace: onReplace,
+      onRemove: onRemove,
+      heroTag: heroTag,
+    );
+    // From a thumbnail: the photo flies into place over a fading black page (S-451).
+    return Navigator.of(context, rootNavigator: true).push(
+      heroTag != null
+          ? FadeHeroRoute<void>(builder: page)
+          : MaterialPageRoute<void>(fullscreenDialog: true, builder: page),
+    );
+  }
 
   final String title;
 
@@ -50,8 +62,15 @@ class PhotoViewerScreen extends StatefulWidget {
   final Uint8List? bytes;
   final String? bucket;
   final String? path;
+
+  /// A small copy in the same bucket (an attachment's thumbnail, W2-Y) shown while the full-resolution
+  /// photo loads, and kept with a note when it can't load offline.
+  final String? placeholderPath;
   final Future<bool> Function()? onReplace;
   final Future<bool> Function()? onRemove;
+
+  /// The thumbnail's [Hero] tag: the photo flies from it (S-451).
+  final Object? heroTag;
 
   @override
   State<PhotoViewerScreen> createState() => _PhotoViewerScreenState();
@@ -94,14 +113,19 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
     final l = AppLocalizations.of(context);
     final c = context.colors;
     final bytes = widget.bytes;
-    final photo = bytes != null
+    final placeholder = widget.placeholderPath;
+    final Widget still = bytes != null
         ? MemoryPhoto(bytes: bytes, fit: BoxFit.contain)
+        : placeholder != null
+        ? _FullOverThumb(bucket: widget.bucket!, path: widget.path!, thumbPath: placeholder)
         : StoredPhoto(
             bucket: widget.bucket!,
             path: widget.path!,
             thumb: false,
             fit: BoxFit.contain,
           );
+    final tag = widget.heroTag;
+    final photo = tag == null ? still : Hero(tag: tag, child: still);
     final actions = [
       if (widget.onReplace != null)
         PillButton(
@@ -200,6 +224,65 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The full-resolution photo over its thumbnail (W2-Y "full resolution on tap"): the thumbnail shows at
+/// once, the big photo replaces it when it is here (downloaded once, then cached); a small note says it is
+/// loading, or that the full size needs the internet.
+class _FullOverThumb extends ConsumerWidget {
+  const _FullOverThumb({required this.bucket, required this.path, required this.thumbPath});
+
+  final String bucket;
+  final String path;
+  final String thumbPath;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final c = context.colors;
+    final full = ref.watch(storedPhotoProvider((bucket: bucket, path: path, thumb: false)));
+    final note = switch (full) {
+      AsyncData() => null,
+      AsyncError(:final error) when error is MediaOffline => l.w2yPhotoFullOffline,
+      AsyncError() => null,
+      _ => l.w2yPhotoFullLoading,
+    };
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (full case AsyncData(:final value))
+          Image.file(
+            value,
+            key: const Key('photo-full'),
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+            errorBuilder: (context, _, _) => const PhotoProblem(offline: false),
+          )
+        else
+          StoredPhoto(bucket: bucket, path: thumbPath, fit: BoxFit.contain, showProblem: false),
+        if (note != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: AppSpacing.s12 * 2,
+            child: Center(
+              child: Container(
+                key: const Key('photo-full-note'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s3,
+                  vertical: AppSpacing.s1,
+                ),
+                decoration: BoxDecoration(
+                  color: AppPalette.black.withValues(alpha: 0.6),
+                  borderRadius: AppRadii.allPill,
+                ),
+                child: Text(note, style: context.text.caption.w(600).copyWith(color: c.onHero)),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
