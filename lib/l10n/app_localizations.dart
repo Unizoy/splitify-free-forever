@@ -5312,6 +5312,12 @@ abstract class AppLocalizations {
   /// **'You\'re offline. Connect to the internet to sign in.'**
   String get authErrorOffline;
 
+  /// Sign-in error when the server answered with its own error (5xx), for example its mail server could not send the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on our server. Please try again in a few minutes, or continue with Google.'**
+  String get authErrorServer;
+
   /// No description provided for @authErrorCancelled.
   ///
   /// In en, this message translates to:

@@ -198,6 +198,7 @@ String authFailureText(AppLocalizations l, AuthFailureCode code) => switch (code
   AuthFailureCode.tooManyTries => l.authErrorTooManyTries,
   AuthFailureCode.invalidEmail => l.authErrorInvalidEmail,
   AuthFailureCode.offline => l.authErrorOffline,
+  AuthFailureCode.serverError => l.authErrorServer,
   AuthFailureCode.cancelled => l.authErrorCancelled,
   AuthFailureCode.notConfigured => l.authErrorNotConfigured,
   AuthFailureCode.invalidCredentials => l.authErrorInvalidCredentials,

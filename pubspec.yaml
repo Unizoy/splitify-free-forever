@@ -1,7 +1,7 @@
 name: splitify
 description: "Splitify Free Forever - free, open-source expense splitting for India."
 publish_to: 'none'
-version: 0.3.2+5002
+version: 0.3.3+5003
 
 environment:
   sdk: ^3.14.0

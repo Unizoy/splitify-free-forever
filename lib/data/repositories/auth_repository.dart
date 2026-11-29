@@ -17,6 +17,9 @@ enum AuthFailureCode {
   /// No connection to the server.
   offline,
 
+  /// The server answered with an error of its own (5xx), e.g. it could not send the code email (S-520).
+  serverError,
+
   /// The person closed the Google sheet; stay on the screen quietly.
   cancelled,
 

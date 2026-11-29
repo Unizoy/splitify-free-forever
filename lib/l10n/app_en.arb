@@ -1134,6 +1134,8 @@
   "authErrorTooManyTries": "Too many tries. Request a new code.",
   "authErrorInvalidEmail": "Enter an email like name@example.com",
   "authErrorOffline": "You're offline. Connect to the internet to sign in.",
+  "authErrorServer": "Something went wrong on our server. Please try again in a few minutes, or continue with Google.",
+  "@authErrorServer": {"description": "Sign-in error when the server answered with its own error (5xx), for example its mail server could not send the code."},
   "authErrorCancelled": "Sign-in was cancelled",
   "authErrorNotConfigured": "Sign-in is not set up in this build yet",
   "authErrorInvalidCredentials": "Wrong email or password",

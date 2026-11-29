@@ -3191,6 +3191,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authErrorOffline => 'You\'re offline. Connect to the internet to sign in.';
 
   @override
+  String get authErrorServer =>
+      'Something went wrong on our server. Please try again in a few minutes, or continue with Google.';
+
+  @override
   String get authErrorCancelled => 'Sign-in was cancelled';
 
   @override
