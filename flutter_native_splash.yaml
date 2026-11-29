@@ -1,4 +1,4 @@
-# Launch splash (planning/06-design-system.md §8): the mark on the welcome screen's top colour
+# Launch splash (planning/06-design-system.md §8): the app icon (mark on its white tile, S-513) on the welcome screen's top colour
 # (AppColors.light.heroTop), the same in light and dark mode, so splash -> welcome is seamless (S-286).
 # Regenerate: dart run flutter_native_splash:create
 flutter_native_splash:

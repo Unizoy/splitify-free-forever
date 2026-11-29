@@ -238,7 +238,7 @@ class _GoldPainter extends CustomPainter {
     canvas
       ..save()
       ..translate(size.width * 0.62 - markSize.width / 2, size.height * 0.02);
-    BrandMarkPainter(color: ink.withValues(alpha: 0.12)).paint(canvas, markSize);
+    BrandMarkPainter(color: ink.withValues(alpha: 0.12), markScale: 0.85).paint(canvas, markSize);
     canvas.restore();
   }
 

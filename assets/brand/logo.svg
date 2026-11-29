@@ -1,0 +1,10 @@
+<!-- Splitify Free Forever mark (owner logo, 2026-11-29): two offset half-circles, transparent background. Same paths as lib/ui/painters/brand_mark_painter.dart. MIT, Unizoy. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="43 66 668 668"><defs>
+<linearGradient id="left" gradientUnits="userSpaceOnUse" x1="170" y1="480" x2="380" y2="295"><stop stop-color="#8070ff"/><stop offset=".48" stop-color="#586cfb"/><stop offset="1" stop-color="#245be9"/></linearGradient>
+<linearGradient id="leftHighlight" gradientUnits="userSpaceOnUse" x1="170" y1="330" x2="380" y2="210"><stop stop-color="#aa93ff"/><stop offset="1" stop-color="#465ef5"/></linearGradient>
+<linearGradient id="right" gradientUnits="userSpaceOnUse" x1="400" y1="620" x2="580" y2="325"><stop stop-color="#0061fa"/><stop offset=".55" stop-color="#37a8f5"/><stop offset="1" stop-color="#65c7fa"/></linearGradient>
+<linearGradient id="rightHighlight" gradientUnits="userSpaceOnUse" x1="397" y1="500" x2="530" y2="270"><stop stop-color="#2787f9"/><stop offset="1" stop-color="#88dafa"/></linearGradient>
+<clipPath id="leftClip"><path d="M369 177 C258 178 166 265 166 374 C166 480 250 566 351 572 Q381 573 381 542 L381 189 Q381 177 369 177Z"/></clipPath>
+<clipPath id="rightClip"><path d="M407 238 C510 242 590 327 590 432 C590 536 512 622 407 627 Q396 628 396 617 L397 250 Q397 238 407 238Z"/></clipPath>
+</defs><g clip-path="url(#leftClip)"><rect x="160" y="170" width="225" height="410" fill="url(#left)"/><path d="M160 170 H390 V233 C333 265 189 352 174 406 L155 395Z" fill="url(#leftHighlight)"/></g>
+<g clip-path="url(#rightClip)"><rect x="390" y="230" width="210" height="405" fill="url(#right)"/><path d="M390 230 H600 V372 C574 458 484 515 396 569Z" fill="url(#rightHighlight)"/></g></svg>

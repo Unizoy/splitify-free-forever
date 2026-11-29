@@ -176,10 +176,16 @@ cover. Users may upload a photo instead (compressed, stored in Storage).
 - Icons: **Phosphor** (`phosphor_flutter`, MIT) regular/bold weights — closest to Atlys' rounded line icons.
   If the package fails the dependency check, use Material Symbols Rounded (built in).
 - No stock photos, no Atlys assets. Illustrations are code-drawn (covers, wallet, metal, dot matrix, loaders).
-- App icon: rounded-square indigo→lavender gradient with a white circle split into two offset halves (the
-  "split" mark); adaptive icon (foreground/background) + monochrome themed icon; generated with
-  `flutter_launcher_icons` from `assets/brand/icon.svg` (written in phase 02).
-- Splash: the mark on the welcome's top colour `heroTop` (light value, also in dark mode; S-286) (Android 12+ splash API via `flutter_native_splash`).
+- Logo (owner, 2026-11-29, S-510): two offset half-circles, the left one purple→blue and a little higher, the
+  right one blue→cyan and a little lower, each with a lighter highlight band — `assets/brand/logo.svg` (mark)
+  and `assets/brand/icon.svg` (app icon: the mark on a white rounded tile). In the app it is `BrandMark`
+  (`BrandMarkPainter`, same paths and gradients); where the mark sits on a tile it is the white app icon tile
+  with a hairline edge (S-511). One-colour uses (wallet watermark, themed icon, notification icon, S-514) use
+  the silhouette of the two halves.
+- App icon: adaptive icon (white background + the mark at 0.72 inside the safe zone, S-512) + monochrome
+  themed icon; PNGs rendered by `tool/brand/render_brand_test.dart`, mipmaps by `flutter_launcher_icons`.
+- Splash: the app icon tile on the welcome's top colour `heroTop` (light value, also in dark mode; S-286, S-513)
+  (Android 12+ splash API via `flutter_native_splash`).
 
 ## 9. Implementation rules
 

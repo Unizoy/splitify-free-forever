@@ -441,10 +441,16 @@ abstract final class AppPalette {
   static const entertainment = Color(0xFF14B8A6);
   static const other = Color(0xFF64748B);
 
-  /// Brand mark gradient (app icon, splash, welcome).
-  static const brandStart = Color(0xFF5057EA);
-  static const brandEnd = Color(0xFF9B9CE0);
-  static const brandMark = Color(0xFFFFFFFF);
+  /// Brand mark (owner logo 2026-11-29, S-510; `assets/brand/logo.svg`): left half purple -> blue,
+  /// right half blue -> cyan, each with a lighter highlight band; the app icon tile is white.
+  static const brandLeft = [Color(0xFF8070FF), Color(0xFF586CFB), Color(0xFF245BE9)];
+  static const brandLeftHighlight = [Color(0xFFAA93FF), Color(0xFF465EF5)];
+  static const brandRight = [Color(0xFF0061FA), Color(0xFF37A8F5), Color(0xFF65C7FA)];
+  static const brandRightHighlight = [Color(0xFF2787F9), Color(0xFF88DAFA)];
+  static const brandTile = Color(0xFFFFFFFF);
+
+  /// Hairline round the white brand tile so it still reads on light surfaces (S-511).
+  static const brandTileEdge = Color(0x1A121926);
 
   /// Pure black, for gradients that fade imagery to dark (cover legibility).
   static const black = Color(0xFF000000);
