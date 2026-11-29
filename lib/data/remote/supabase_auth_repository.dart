@@ -195,8 +195,8 @@ class SupabaseAuthRepository implements AuthRepository {
       await body();
     } on AuthFailure {
       rethrow;
-    } on sb.AuthRetryableFetchException {
-      throw const AuthFailure(AuthFailureCode.offline);
+    } on sb.AuthRetryableFetchException catch (e) {
+      throw AuthFailure(retryableFailure(e));
     } on sb.AuthException catch (e) {
       throw AuthFailure(mapAuthError(e));
     } on SocketException {
@@ -207,6 +207,15 @@ class SupabaseAuthRepository implements AuthRepository {
       throw const AuthFailure(AuthFailureCode.unknown);
     }
   }
+}
+
+/// gotrue throws [sb.AuthRetryableFetchException] both when the request never reached the server (no status
+/// code) and when the server answered 5xx (with a status code). Only the first is "offline"; a 5xx is the
+/// server's own problem, e.g. its mail server refused to send the code (prod 2026-11-29: SMTP 535, S-520).
+AuthFailureCode retryableFailure(sb.AuthRetryableFetchException e) {
+  if (e.statusCode == null) return AuthFailureCode.offline;
+  _log.warning('auth server error ${e.statusCode}: ${e.message}');
+  return AuthFailureCode.serverError;
 }
 
 /// Supabase Auth error codes -> [AuthFailureCode].

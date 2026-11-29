@@ -292,6 +292,11 @@ void main() {
     }
 
     expect(await send(sb.AuthRetryableFetchException()), AuthFailureCode.offline);
+    // A 5xx answer (prod 2026-11-29: the mail server refused the login, SMTP 535) is not "offline" (S-520).
+    expect(
+      await send(sb.AuthRetryableFetchException(message: '{"code":500}', statusCode: '500')),
+      AuthFailureCode.serverError,
+    );
     expect(await send(const SocketException('x')), AuthFailureCode.offline);
     expect(await send(TimeoutException('x')), AuthFailureCode.offline);
     expect(
