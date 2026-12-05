@@ -12,6 +12,7 @@ class LocalWipe {
     required this.prefs,
     FlutterSecureStorage? secure,
     this.clearDatabase,
+    this.clearNative,
     this.keep = const {'theme_mode', ...SignInMemory.keys},
   }) : _secure = secure ?? const FlutterSecureStorage();
 
@@ -20,6 +21,10 @@ class LocalWipe {
 
   /// Deletes every row of the local database (Drift); null when there is none (tests).
   final Future<void> Function()? clearDatabase;
+
+  /// Clears what Android code keeps outside Flutter's storage (payment SMS suggestions: turned off and
+  /// deleted, so the next person on this phone opts in again).
+  final Future<void> Function()? clearNative;
 
   /// Preference keys that survive a sign-out.
   final Set<String> keep;
@@ -30,6 +35,11 @@ class LocalWipe {
     } on Exception catch (e) {
       // Keep going: the sign-in data below must go even if the database is broken.
       _log.warning('local database wipe failed: $e');
+    }
+    try {
+      await clearNative?.call();
+    } on Exception catch (e) {
+      _log.warning('phone-only data wipe failed: $e');
     }
     await _secure.deleteAll();
     for (final key in prefs.getKeys().toList()) {

@@ -5748,4 +5748,82 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get w2xSearchPeopleHint => 'Search friends or type a name';
+
+  @override
+  String get smsSuggestionsTitle => 'Payments to add';
+
+  @override
+  String smsSuggestionPaidTo(String amount, String payee) {
+    return 'Paid $amount to $payee. Add this expense?';
+  }
+
+  @override
+  String smsSuggestionPaid(String amount) {
+    return 'Paid $amount. Add this expense?';
+  }
+
+  @override
+  String smsSuggestionCaption(String when) {
+    return 'From a payment SMS · $when';
+  }
+
+  @override
+  String get smsSuggestionDismiss => 'Not an expense';
+
+  @override
+  String get smsSuggestionDismissed => 'Suggestion removed';
+
+  @override
+  String get smsSuggestionGone => 'This payment was already added or dismissed.';
+
+  @override
+  String get smsPausedTitle => 'Payment SMS suggestions are paused';
+
+  @override
+  String get smsPausedBody =>
+      'Splitify can\'t read new payment SMS because the SMS permission is off. You can still add expenses yourself.';
+
+  @override
+  String get smsFix => 'Fix in settings';
+
+  @override
+  String get smsSectionTitle => 'Payment SMS';
+
+  @override
+  String get smsToggleTitle => 'Suggest expenses from payment SMS';
+
+  @override
+  String get smsToggleHint =>
+      'When your bank texts you about a payment, Splitify suggests it in Notifications. Nothing is added until you save it.';
+
+  @override
+  String get smsFooter =>
+      'Only new SMS on this phone are read. Splitify keeps the amount, payee and time, never the message, and sends nothing until you save an expense. OTPs, credits, refunds and failed payments are skipped.';
+
+  @override
+  String get smsOptInTitle => 'Suggest expenses from payment SMS?';
+
+  @override
+  String get smsOptInBody =>
+      'Android will ask about SMS. Its dialog says “send and view”, but Splitify only receives new SMS: it never sends one or opens your inbox. Each new SMS is read on this phone only to find bank or UPI payments you made; just the amount, payee and time are kept, and the message is never uploaded. You choose the group and split before anything is saved.';
+
+  @override
+  String get smsOptInContinue => 'Continue';
+
+  @override
+  String get smsOn => 'Payment SMS suggestions are on';
+
+  @override
+  String get smsOff => 'Payment SMS suggestions are off';
+
+  @override
+  String get smsDenied =>
+      'SMS permission not given, so suggestions stay off. You can still add expenses yourself.';
+
+  @override
+  String get smsBlocked =>
+      'Android isn\'t letting Splitify receive SMS. On the App info page, open Permissions → SMS and allow it. If Android calls it a restricted setting, first tap ⋮ → Allow restricted settings there.';
+
+  @override
+  String get smsAllow => 'Allow SMS access';
 }

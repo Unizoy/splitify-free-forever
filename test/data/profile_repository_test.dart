@@ -141,6 +141,23 @@ void main() {
     expect(await secure.readAll(), isEmpty);
   });
 
+  test('LocalWipe also clears phone-only data (payment SMS suggestions); a failure there blocks nothing', () async {
+    FlutterSecureStorage.setMockInitialValues({'token': 't'});
+    SharedPreferences.setMockInitialValues({'x': 1});
+    final p = await SharedPreferences.getInstance();
+    const secure = FlutterSecureStorage();
+    var cleared = 0;
+    await LocalWipe(prefs: p, secure: secure, clearNative: () async => cleared++).wipe();
+    expect(cleared, 1);
+    FlutterSecureStorage.setMockInitialValues({'token': 't'});
+    await LocalWipe(
+      prefs: p,
+      secure: secure,
+      clearNative: () async => throw Exception('no channel'),
+    ).wipe();
+    expect(await secure.readAll(), isEmpty);
+  });
+
   test('initRemote without real Supabase settings stays signed out (BLK-001)', () async {
     final env = Env.fromValues(
       supabaseUrl: 'https://your-project-ref.supabase.co',

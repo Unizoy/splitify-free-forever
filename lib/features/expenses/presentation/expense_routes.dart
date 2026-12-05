@@ -21,6 +21,10 @@ abstract final class ExpenseRoutes {
 
   static String add(String groupId) =>
       Uri(path: '/expense/new', queryParameters: {'group': groupId}).toString();
+
+  /// A new expense prefilled from a payment SMS suggestion; the person picks who it is with, then saves.
+  static String fromSuggestion(String suggestionId) =>
+      Uri(path: '/expense/new', queryParameters: {'suggestion': suggestionId}).toString();
   static String detail(String id) => '/expense/$id';
   static String edit(String id) => '/expense/$id/edit';
 
@@ -41,6 +45,9 @@ List<RouteBase> expenseRoutes() => [
       groupId: state.uri.queryParameters['group'],
       // Share to Splitify (D-034 A7): `splitify://expense/new?share=<token>`.
       shareToken: state.uri.queryParameters['share'],
+      // Payment SMS suggestion: Notifications row or the Android notification
+      // (`splitify://expense/new?suggestion=<id>`).
+      suggestionId: state.uri.queryParameters['suggestion'],
     ),
   ),
   AppRoute(

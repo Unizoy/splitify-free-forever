@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Payment SMS suggestions (PaymentSmsNotifier.kt). -->
+<resources>
+    <string name="payment_sms_channel">Payment suggestions</string>
+    <string name="payment_sms_channel_description">A payment SMS from your bank that you can add as an expense.</string>
+    <!-- %1$s = amount such as ₹250.50, %2$s = payee such as Test Shop. -->
+    <string name="payment_sms_title_to">Paid %1$s to %2$s</string>
+    <string name="payment_sms_title">Paid %1$s</string>
+    <string name="payment_sms_text">Add this expense? Tap to review it in Splitify.</string>
+</resources>

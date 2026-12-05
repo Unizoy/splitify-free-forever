@@ -12,6 +12,7 @@ import 'package:splitify/data/repositories/local_wipe.dart';
 import 'package:splitify/data/repositories/profile_repository.dart';
 import 'package:splitify/domain/entities/profile.dart';
 import 'package:splitify/features/notifications/application/notifications_providers.dart';
+import 'package:splitify/features/payment_sms/application/payment_sms_providers.dart';
 
 export 'package:splitify/data/data_providers.dart' show clockProvider;
 
@@ -59,6 +60,8 @@ final localWipeProvider = Provider<LocalWipe>(
         Logger('auth').warning('photo files not wiped: $e');
       }
     },
+    // Payment SMS suggestions live in Android code: off and deleted, so the next person opts in again.
+    clearNative: () => ref.read(paymentSmsActionsProvider).turnOff(),
   ),
 );
 

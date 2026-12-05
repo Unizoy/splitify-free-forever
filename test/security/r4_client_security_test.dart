@@ -116,7 +116,20 @@ void main() {
         r'<(activity|receiver|service|provider)\s[^>]*?android:name="([^"]+)"[^>]*?android:exported="true"',
         dotAll: true,
       ).allMatches(manifest).map((m) => m.group(2)).toSet();
-      expect(exported, {'.MainActivity', '.BalanceWidgetSmall', '.BalanceWidgetWide'});
+      expect(exported, {
+        '.MainActivity',
+        '.BalanceWidgetSmall',
+        '.BalanceWidgetWide',
+        '.sms.PaymentSmsReceiver',
+      });
+      // The payment SMS receiver is exported only so Android can deliver SMS_RECEIVED; BROADCAST_SMS means no
+      // other app can send it fake SMS, and it is disabled until the person opts in.
+      final smsReceiver = RegExp(
+        r'<receiver\s[^>]*?android:name="\.sms\.PaymentSmsReceiver"[^>]*>',
+        dotAll: true,
+      ).firstMatch(manifest)!.group(0)!;
+      expect(smsReceiver, contains('android:permission="android.permission.BROADCAST_SMS"'));
+      expect(smsReceiver, contains('android:enabled="false"'));
       expect(
         RegExp(r'<provider[^>]*android:exported="false"[^>]*android:grantUriPermissions="true"')
             .hasMatch(manifest),
