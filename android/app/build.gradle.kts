@@ -61,6 +61,14 @@ val targetAbis = (findProperty("target-platform") as String?)
 val softwareRendering = System.getenv("SPLITIFY_SOFTWARE_RENDERING") == "1"
 if (softwareRendering) logger.lifecycle("Splitify: debug/profile builds use Flutter software rendering")
 
+// Payment SMS suggestions (RECEIVE_SMS). Debug and profile builds always have them; release builds only with
+// `-PsplitifySmsSuggestions=true` (or SPLITIFY_SMS_SUGGESTIONS=true). The standard release APK stays without any
+// SMS permission: Play Protect's India fraud protection blocks sideloaded APKs that declare one (D-028), and a Play
+// Store listing needs an approved SMS Permissions Declaration first.
+val smsSuggestions = ((findProperty("splitifySmsSuggestions") as String?) ?: System.getenv("SPLITIFY_SMS_SUGGESTIONS"))
+    ?.trim()?.toBooleanStrictOrNull() ?: false
+if (smsSuggestions) logger.lifecycle("Splitify: release build WITH payment SMS suggestions (RECEIVE_SMS)")
+
 android {
     namespace = "com.unizoy.splitify"
     compileSdk = 37
@@ -84,6 +92,9 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Side-by-side test copies (.qa) also read payment SMS from ordinary phone numbers, so a synthetic SMS
+        // from another phone can be used to try the feature; real builds accept bank sender IDs only.
+        buildConfigField("boolean", "SMS_ANY_SENDER", (appIdSuffix != null).toString())
         if (!splitPerAbi && targetAbis != null) {
             ndk {
                 abiFilters.clear()
@@ -116,6 +127,18 @@ android {
             sourceSets.findByName(name)?.manifest?.srcFile("src/softwareRendering/AndroidManifest.xml")
         }
     }
+    if (!smsSuggestions) {
+        sourceSets.getByName("release").manifest.srcFile("src/noSms/AndroidManifest.xml")
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    testOptions {
+        // Kotlin unit tests (src/test): the SMS parser and duplicate check are plain Kotlin.
+        unitTests.isReturnDefaultValues = true
+    }
 
     buildTypes {
         release {
@@ -140,4 +163,5 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    testImplementation("junit:junit:4.13.2")
 }

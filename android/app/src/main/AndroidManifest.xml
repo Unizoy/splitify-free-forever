@@ -4,6 +4,10 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <!-- Android 13+: asked after the pre-prompt sheet (phase 13, 08 #19). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Payment SMS suggestions: asked only when the person turns them on (Notification settings). Incoming SMS
+         only; no READ_SMS, so the inbox is never read. Release builds drop it unless built with
+         -PsplitifySmsSuggestions=true (src/noSms/AndroidManifest.xml, D-028). -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS"/>
     <application
         android:label="Splitify Free Forever"
         android:name="${applicationName}"
@@ -92,6 +96,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_balance_wide_info" />
+        </receiver>
+        <!-- Payment SMS suggestions: disabled until the person opts in (PaymentSmsStore enables it). Only the system
+             can deliver SMS_RECEIVED to it (BROADCAST_SMS). -->
+        <receiver
+            android:name=".sms.PaymentSmsReceiver"
+            android:enabled="false"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
         </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

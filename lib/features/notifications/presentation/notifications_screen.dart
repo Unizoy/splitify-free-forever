@@ -11,6 +11,7 @@ import 'package:splitify/features/activity/presentation/activity_feed.dart'
 import 'package:splitify/features/expenses/presentation/expense_copy.dart' show unbroken;
 import 'package:splitify/features/groups/presentation/group_visuals.dart' show PageTitle;
 import 'package:splitify/features/notifications/application/notifications_providers.dart';
+import 'package:splitify/features/payment_sms/presentation/payment_suggestions_section.dart';
 import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/components/components.dart';
 import 'package:splitify/ui/theme/theme.dart';
@@ -174,6 +175,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.s4),
+                // Payments read from bank SMS on this phone, waiting to be added (nothing when there are none).
+                const PaymentSuggestionsSection(),
                 content,
               ],
             ),

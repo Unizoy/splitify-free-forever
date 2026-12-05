@@ -5,8 +5,11 @@
 # splitify-universal.apk.
 # Signing: android/app/build.gradle.kts uses secrets/release-key.properties, else secrets/key.properties, else the
 # debug key (the script says which). Usage, from the repo root:
-#   powershell -File tool\build_release.ps1 [-EnvFile secrets/env.prod.json]
-param([string]$EnvFile = 'secrets/env.dev.json')
+#   powershell -File tool\build_release.ps1 [-EnvFile secrets/env.prod.json] [-SmsSuggestions]
+# -SmsSuggestions builds the APKs WITH payment SMS suggestions (RECEIVE_SMS and its receiver): only for installs
+# that Play Protect does not block (adb, or a Play listing with an approved SMS declaration). The standard APKs are
+# built without them; READ_SMS and SEND_SMS stay forbidden either way.
+param([string]$EnvFile = 'secrets/env.dev.json', [switch]$SmsSuggestions)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -24,8 +27,15 @@ $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA\An
 $aapt = Get-ChildItem "$sdk\build-tools" -Directory | Sort-Object { [version]($_.Name -replace '[^0-9.]', '') } |
     ForEach-Object { Join-Path $_.FullName 'aapt2.exe' } | Where-Object { Test-Path $_ } | Select-Object -Last 1
 
-# What no APK may declare (D-028, D-030).
-$forbidden = 'BIND_ACCESSIBILITY_SERVICE|BIND_NOTIFICATION_LISTENER_SERVICE|SYSTEM_ALERT_WINDOW|RECEIVE_SMS|READ_SMS|SEND_SMS'
+# What no APK may declare (D-028, D-030). Payment SMS suggestions need RECEIVE_SMS (and its BROADCAST_SMS-guarded
+# receiver) only in -SmsSuggestions builds (android/app/build.gradle.kts reads SPLITIFY_SMS_SUGGESTIONS).
+$env:SPLITIFY_SMS_SUGGESTIONS = if ($SmsSuggestions) { 'true' } else { 'false' }
+$forbidden = if ($SmsSuggestions) {
+    'BIND_ACCESSIBILITY_SERVICE|BIND_NOTIFICATION_LISTENER_SERVICE|SYSTEM_ALERT_WINDOW|READ_SMS|SEND_SMS'
+} else {
+    'BIND_ACCESSIBILITY_SERVICE|BIND_NOTIFICATION_LISTENER_SERVICE|SYSTEM_ALERT_WINDOW|RECEIVE_SMS|READ_SMS|SEND_SMS|BROADCAST_SMS'
+}
+if ($SmsSuggestions) { Write-Host 'Building WITH payment SMS suggestions (RECEIVE_SMS): not for the GitHub download' }
 
 $log = 'build\release-split.log'
 cmd /c "flutter build apk --release --split-per-abi --dart-define-from-file=$EnvFile > $log 2>&1"
@@ -44,7 +54,8 @@ if ($aapt) {
         $dump = (& $aapt dump permissions $apk.FullName) + (& $aapt dump xmltree --file AndroidManifest.xml $apk.FullName)
         $hits = $dump | Select-String -Pattern $forbidden
         if ($hits) { $hits | ForEach-Object { Write-Host $_.Line }; throw "$($apk.Name) declares a blocked permission" }
-        Write-Host ('{0}: manifest OK (no listener/accessibility/overlay/SMS permission)' -f $apk.Name)
+        Write-Host ('{0}: manifest OK (no listener/accessibility/overlay{1})' -f $apk.Name,
+            $(if ($SmsSuggestions) { '; RECEIVE_SMS only' } else { '/SMS permission' }))
     }
 } else {
     Write-Host 'aapt2 not found (Android build-tools): manifest check SKIPPED'

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Standard release builds (no -PsplitifySmsSuggestions=true): no SMS permission and no SMS receiver, so the
+     GitHub APK keeps installing on phones where Play Protect blocks sideloaded apps that declare SMS permissions
+     (D-028), and tool/build_release.ps1's permission check still passes. The app then says payment SMS suggestions
+     are not available in this version. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.RECEIVE_SMS" tools:node="remove" />
+    <application>
+        <receiver android:name="com.unizoy.splitify.sms.PaymentSmsReceiver" tools:node="remove" />
+    </application>
+</manifest>

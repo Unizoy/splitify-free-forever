@@ -129,12 +129,28 @@ crash can be found and fixed.
   nothing is collected before the app has applied your choice. Builds without Firebase (contributors' builds, the
   side-by-side test build) have no crash reporting at all.
 
-## Payment bubble (not in this version)
+## Payment SMS suggestions (optional, only in builds that include them)
 
-Earlier test builds (0.1.x) had an optional payment bubble. This version does not have it: the app does not read
-notifications, screen content or SMS, and asks for no notification-access, accessibility or "display over other
-apps" permission. Payments the bubble had kept on the phone are deleted when the app updates. If the feature comes
-back in a later release, this policy will describe it first.
+The standard APK on GitHub Releases does not read SMS and asks for no SMS permission. Builds made with payment SMS
+suggestions (see `docs/PAYMENT-SMS.md`; for now a test copy) can, **only after you turn it on** in
+Notification settings → Payment SMS:
+
+- **What is read:** each new SMS that arrives on this phone, once, inside the app on the phone. Only bank and UPI
+  debit messages become suggestions; OTPs, credits, refunds, reversals, failed payments, payment requests,
+  mandates and reminders are ignored. Your SMS inbox is never opened (the app asks for RECEIVE_SMS only, not
+  READ_SMS) and the app never sends SMS.
+- **What is kept, and where:** for a payment: the amount, the payee when the SMS names one clearly, and the time,
+  in the app's private storage on this phone, plus a one-way hash used only to avoid suggesting the same payment
+  twice. The SMS text itself is never stored, logged or uploaded. A suggestion you don't act on is deleted after
+  30 days, the hashes after 45 days.
+- **What reaches the server:** nothing, until you open a suggestion, choose the group and split, and tap Save.
+  Then only that expense is saved, like one you typed.
+- **Turning it off** (or signing out) stops reading SMS and deletes every waiting suggestion. You can also take the
+  SMS permission away in Android's settings at any time.
+
+The 0.1.x test builds had a different feature, a payment bubble. No version has it any more: the app does not read
+notifications or screen content and asks for no notification-access, accessibility or "display over other apps"
+permission.
 
 ## Security
 

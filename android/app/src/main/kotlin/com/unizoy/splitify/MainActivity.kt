@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.WindowManager
+import com.unizoy.splitify.sms.PaymentSmsBridge
 import io.flutter.embedding.android.FlutterFragmentActivity
 import java.io.File
 import java.util.UUID
@@ -146,6 +147,8 @@ class MainActivity : FlutterFragmentActivity() {
             }
         // "From contacts" (W2-X F15): the system contact picker, names only, no contacts permission.
         ContactsBridge(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Payment SMS suggestions: opt-in, RECEIVE_SMS, the suggestions waiting on this phone.
+        PaymentSmsBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         // Success / error haptics (lib/ui/theme/app_motion.dart AppHaptics, S-453): Android 11+ has CONFIRM and
         // REJECT; older phones get a firm tick for success and two quick ticks for an error. Follows the
         // system's touch-feedback setting like every other tick.

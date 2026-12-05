@@ -31,6 +31,7 @@ import 'package:splitify/features/groups/application/groups_providers.dart'
     show syncOfflineProvider;
 import 'package:splitify/features/groups/presentation/group_visuals.dart'
     show confirmAction, showGroupMessage;
+import 'package:splitify/features/payment_sms/application/payment_sms_providers.dart';
 import 'package:splitify/features/receipt_scan/application/scan_apply.dart';
 import 'package:splitify/features/receipt_scan/application/share_intake.dart';
 import 'package:splitify/features/receipt_scan/presentation/scan_flow.dart';
@@ -54,6 +55,7 @@ class ExpenseEditorScreen extends ConsumerStatefulWidget {
     this.expenseId,
     this.templateId,
     this.shareToken,
+    this.suggestionId,
     super.key,
   });
 
@@ -63,6 +65,10 @@ class ExpenseEditorScreen extends ConsumerStatefulWidget {
   /// Something shared to Splitify (D-034 A7, `splitify://expense/new?share=<token>`): a receipt picture is
   /// read like "Scan receipt", text like "Paid ₹250 to Ramesh" fills the amount and description.
   final String? shareToken;
+
+  /// A payment read from a bank SMS (`/expense/new?suggestion=<id>`): fills the amount, the payee as the
+  /// description and the day. Nothing is saved until Save; saving removes the suggestion so it is added once.
+  final String? suggestionId;
 
   /// "Edit future copies" of this repeating-expense template (#12) instead of one expense.
   final String? templateId;
@@ -89,6 +95,9 @@ class _ExpenseEditorScreenState extends ConsumerState<ExpenseEditorScreen> {
 
   /// The user chose the currency: it stays when "With you and" moves the draft to another group.
   bool _currencyPicked = false;
+
+  /// The payment SMS suggestion was read (once per screen).
+  bool _suggestionTaken = false;
 
   /// The shared payload was taken (once per screen).
   bool _shareTaken = false;
@@ -393,6 +402,40 @@ class _ExpenseEditorScreenState extends ConsumerState<ExpenseEditorScreen> {
     _applied(applyScan(d, scan, defaultChoice(d, scan)));
   }
 
+  /// Payment SMS suggestion: its amount (in its currency), the payee as the description and the SMS's day go
+  /// into the new draft; "With you and" still picks who it is with. Not marked as a change: backing out keeps
+  /// the suggestion in Notifications and saves nothing. A suggestion already added or dismissed says so.
+  Future<void> _takeSuggestion() async {
+    final id = widget.suggestionId;
+    if (id == null || _suggestionTaken) return;
+    _suggestionTaken = true;
+    final s = await ref.read(paymentSmsProvider).get(id);
+    final d = _draft;
+    if (!mounted || d == null) return;
+    if (s == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).smsSuggestionGone)));
+      return;
+    }
+    var next = d;
+    if (next.currency != s.currency) {
+      _currencyPicked = true;
+      next = next.withCurrency(s.currency);
+    }
+    final payee = s.payee;
+    final dirty = _dirty;
+    _applied(
+      next.copyWith(
+        amountText: ScaledInput.format(s.amount, next.exponent),
+        description: payee != null && next.description.trim().isEmpty ? payee : null,
+        date: DateTime(s.receivedAt.year, s.receivedAt.month, s.receivedAt.day),
+      ),
+    );
+    // The prefill is not the person's change: leaving discards nothing (the suggestion stays waiting).
+    _dirty = dirty;
+  }
+
   Future<void> _pickDate(ExpenseDraft d) async {
     final l = AppLocalizations.of(context);
     final today = ref.read(clockProvider).today();
@@ -606,6 +649,10 @@ class _ExpenseEditorScreenState extends ConsumerState<ExpenseEditorScreen> {
       setState(() => _saving = false);
       return;
     }
+    // Saved from a payment SMS suggestion: it leaves Notifications, so the payment is added once.
+    final suggestion = widget.suggestionId;
+    if (suggestion != null) await ref.read(paymentSmsActionsProvider).added(suggestion);
+    if (!mounted) return;
     // "Save as group default" (P-10): the payer and split this expense used, through the outbox.
     if (_saveDefault.value && _canSaveDefault(d)) await ref.read(saveDraftAsDefaultProvider)(d);
     if (!mounted) return;
@@ -673,6 +720,11 @@ class _ExpenseEditorScreenState extends ConsumerState<ExpenseEditorScreen> {
     if (widget.shareToken != null && !_shareTaken) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_takeShare());
+      });
+    }
+    if (widget.suggestionId != null && !_suggestionTaken) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_takeSuggestion());
       });
     }
     final description = _description ??= TextEditingController(text: draft.description);

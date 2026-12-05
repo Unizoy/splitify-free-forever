@@ -11,6 +11,7 @@ import 'package:splitify/features/groups/presentation/group_visuals.dart' show G
 import 'package:splitify/features/notifications/application/notifications_providers.dart';
 import 'package:splitify/features/notifications/presentation/notifications_screen.dart'
     show kindHint, kindIcon, kindLabel;
+import 'package:splitify/features/payment_sms/presentation/payment_sms_settings.dart';
 import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/components/components.dart';
 import 'package:splitify/ui/theme/theme.dart';
@@ -128,6 +129,8 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                 ),
               ],
             ),
+            // Payment SMS suggestions (opt-in; only in builds with the SMS receiver).
+            const PaymentSmsSettingsSection(),
             const SizedBox(height: AppSpacing.s6),
             SettingsSection(
               key: const Key('notif-section-inapp'),
