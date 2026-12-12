@@ -72,6 +72,15 @@ void main() {
       expect(st('granted', enabled: false).running, isFalse);
       expect(st('granted', enabled: false).paused, isFalse);
     });
+
+    test('autostart hint: only when the phone says so', () {
+      expect(
+        PaymentSmsStatus.fromMap({'available': true, 'autostartHint': true}).autostartHint,
+        isTrue,
+      );
+      expect(PaymentSmsStatus.fromMap({'available': true}).autostartHint, isFalse);
+      expect(PaymentSmsStatus.unavailable.autostartHint, isFalse);
+    });
   });
 
   group('opt-in', () {

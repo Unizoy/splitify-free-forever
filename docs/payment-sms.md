@@ -60,6 +60,10 @@ only when the switch is set. Check an APK with
 - These count as duplicates and are not suggested again: the same SMS, the same bank reference, or the same amount
   within 10 minutes with a matching payee (one payment, two SMS: bank and UPI app). Suggestions are kept 30 days,
   100 at most.
+- Xiaomi, Redmi and POCO phones (and Oppo, Realme, OnePlus, Vivo and similar) don't start a closed app for an
+  incoming SMS unless **Autostart** ("Allow background activity") is on for it in App info. Without it, Android
+  skips the receiver ("Security_WakePath Restrict" on a POCO). On those phones the Payment SMS settings say so,
+  with a button to App info.
 - Dart reads them over the `splitify/payment_sms` method channel (`lib/features/payment_sms/`). The expense editor
   opens with `/expense/new?suggestion=<id>`. After **Save**, the suggestion is marked added and its notification
   goes away. **Dismiss** in Notifications hides it. Signing out deletes all suggestions.

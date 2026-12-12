@@ -204,6 +204,28 @@ void main() {
       expect(find.textContaining('Test build'), findsOneWidget);
     });
 
+    testWidgets('Xiaomi-like phone, on: says to allow Autostart, with a button to App info', (
+      t,
+    ) async {
+      final fake = FakePaymentSmsPlatform(
+        enabled: true,
+        permission: SmsPermission.granted,
+        autostartHint: true,
+      );
+      await _settings(t, fake);
+      expect(find.byKey(const Key('payment-sms-autostart')), findsOneWidget);
+      expect(find.textContaining('Autostart'), findsOneWidget);
+      await tapKey(t, 'payment-sms-autostart-open');
+      expect(fake.settingsOpened, 1);
+    });
+
+    testWidgets('no Autostart note when off, or on phones that need none', (t) async {
+      await _settings(t, FakePaymentSmsPlatform(autostartHint: true));
+      expect(find.byKey(const Key('payment-sms-autostart')), findsNothing);
+      await _settings(t, FakePaymentSmsPlatform(enabled: true, permission: SmsPermission.granted));
+      expect(find.byKey(const Key('payment-sms-autostart')), findsNothing);
+    });
+
     testWidgets('switching off needs no confirmation', (t) async {
       final fake = FakePaymentSmsPlatform(enabled: true, permission: SmsPermission.granted);
       await _settings(t, fake);

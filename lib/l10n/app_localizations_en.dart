@@ -5875,4 +5875,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smsReviewGone => 'This payment was already added or dismissed.';
+
+  @override
+  String get smsAutostartNote =>
+      'This phone stops apps from starting in the background. In App info, turn on Autostart (or \"Allow background activity\") for Splitify, or payments are missed while Splitify is closed.';
+
+  @override
+  String get smsAutostartOpen => 'Open App info';
 }

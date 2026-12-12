@@ -106,7 +106,22 @@ class PaymentSmsBridge(private val activity: Activity, messenger: BinaryMessenge
         "permission" to permissionState(),
         "notifications" to notificationsAllowed(),
         "testSenders" to PaymentSmsReceiver.allowsPhoneNumberSenders(activity),
+        "autostartHint" to needsAutostart(),
     )
+
+    /**
+     * Phones whose maker blocks apps from starting in the background unless the user allows it (Xiaomi, Redmi and
+     * POCO "Autostart"; Oppo, Realme, OnePlus, Vivo and others "Allow background activity" or "Auto launch").
+     * There an SMS that arrives while Splitify is closed is skipped ("Security_WakePath Restrict" on a POCO), so
+     * the app says to turn it on. The switch is on the app's App info page on these phones.
+     */
+    private fun needsAutostart(): Boolean {
+        val makers = setOf(
+            "xiaomi", "redmi", "poco", "oppo", "realme", "oneplus", "vivo", "iqoo",
+            "huawei", "honor", "infinix", "tecno", "itel",
+        )
+        return listOf(Build.MANUFACTURER, Build.BRAND).any { it?.lowercase()?.trim() in makers }
+    }
 
     private fun requestSms(result: MethodChannel.Result) {
         if (!available()) return result.success("unavailable")

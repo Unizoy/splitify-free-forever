@@ -2005,5 +2005,8 @@
   "@smsReviewNoteBank": {"description": "Note at the top of an expense prefilled from a payment SMS.", "placeholders": {"source": {"type": "String"}, "when": {"type": "String"}}},
   "smsReviewNoteTest": "From a test SMS, {when}. Check it, choose who it's with, then Save.",
   "@smsReviewNoteTest": {"placeholders": {"when": {"type": "String"}}},
-  "smsReviewGone": "This payment was already added or dismissed."
+  "smsReviewGone": "This payment was already added or dismissed.",
+  "smsAutostartNote": "This phone stops apps from starting in the background. In App info, turn on Autostart (or \"Allow background activity\") for Splitify, or payments are missed while Splitify is closed.",
+  "@smsAutostartNote": {"description": "Payment SMS settings on Xiaomi, POCO, Oppo, Vivo and similar phones."},
+  "smsAutostartOpen": "Open App info"
 }

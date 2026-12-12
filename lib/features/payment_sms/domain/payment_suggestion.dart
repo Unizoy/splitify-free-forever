@@ -112,6 +112,7 @@ class PaymentSmsStatus {
     required this.permission,
     required this.notificationsAllowed,
     this.testSenders = false,
+    this.autostartHint = false,
   });
 
   /// From the platform channel's map; anything else reads as [unavailable].
@@ -124,6 +125,7 @@ class PaymentSmsStatus {
       permission: available ? SmsPermission.parse(raw['permission']) : SmsPermission.unavailable,
       notificationsAllowed: raw['notifications'] == true,
       testSenders: raw['testSenders'] == true,
+      autostartHint: raw['autostartHint'] == true,
     );
   }
 
@@ -148,6 +150,10 @@ class PaymentSmsStatus {
 
   /// Test build: SMS from phone numbers count too (synthetic messages).
   final bool testSenders;
+
+  /// This phone's maker stops apps from starting in the background unless allowed (Xiaomi "Autostart" and the
+  /// like), so an SMS that arrives while Splitify is closed is missed until the person turns that on.
+  final bool autostartHint;
 
   /// New debit SMS become suggestions right now.
   bool get running => available && enabled && permission == SmsPermission.granted;

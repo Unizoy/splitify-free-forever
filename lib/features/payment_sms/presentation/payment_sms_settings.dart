@@ -122,6 +122,9 @@ class _PaymentSmsSettingsSectionState extends ConsumerState<PaymentSmsSettingsSe
       if (status.running && !status.notificationsAllowed) l.smsNotificationsOff,
       if (status.available && status.testSenders) l.smsTestSenders,
     ];
+    // Xiaomi, POCO, Oppo, Vivo and similar phones skip an SMS for an app that is not running unless the person
+    // allows it to start in the background; the switch is on App info.
+    final autostart = status.running && status.autostartHint;
     return SettingsSection(
       key: const Key('payment-sms-section'),
       title: l.smsSectionTitle,
@@ -133,7 +136,7 @@ class _PaymentSmsSettingsSectionState extends ConsumerState<PaymentSmsSettingsSe
           title: l.smsToggleTitle,
           subtitle: subtitle,
           value: status.enabled,
-          showDivider: notes.isNotEmpty || status.paused,
+          showDivider: notes.isNotEmpty || status.paused || autostart,
           onChanged: !status.available || _busy ? null : (on) => unawaited(_toggle(on: on)),
         ),
         for (final note in notes)
@@ -146,6 +149,38 @@ class _PaymentSmsSettingsSectionState extends ConsumerState<PaymentSmsSettingsSe
                 const SizedBox(width: AppSpacing.s2),
                 Expanded(
                   child: Text(note, style: context.text.bodySmall.copyWith(color: c.textSecondary)),
+                ),
+              ],
+            ),
+          ),
+        if (autostart)
+          Padding(
+            key: const Key('payment-sms-autostart'),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(AppIcons.info, size: 18, color: c.textSecondary),
+                    const SizedBox(width: AppSpacing.s2),
+                    Expanded(
+                      child: Text(
+                        l.smsAutostartNote,
+                        style: context.text.bodySmall.copyWith(color: c.textSecondary),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s3),
+                PillButton(
+                  key: const Key('payment-sms-autostart-open'),
+                  label: l.smsAutostartOpen,
+                  icon: AppIcons.settings,
+                  size: PillSize.medium,
+                  expand: false,
+                  onPressed: () => unawaited(ref.read(paymentSmsActionsProvider).openAppSettings()),
                 ),
               ],
             ),

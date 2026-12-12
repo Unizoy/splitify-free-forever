@@ -29,6 +29,7 @@ class FakePaymentSmsPlatform implements PaymentSmsPlatform {
     this.permission = SmsPermission.notAsked,
     this.notificationsAllowed = true,
     this.testSenders = false,
+    this.autostartHint = false,
     this.answer = SmsPermission.granted,
     List<PaymentSuggestion> items = const [],
   }) : items = [...items];
@@ -38,6 +39,7 @@ class FakePaymentSmsPlatform implements PaymentSmsPlatform {
   SmsPermission permission;
   bool notificationsAllowed;
   bool testSenders;
+  bool autostartHint;
 
   /// What Android's SMS dialog answers.
   SmsPermission answer;
@@ -63,6 +65,7 @@ class FakePaymentSmsPlatform implements PaymentSmsPlatform {
     permission: available ? permission : SmsPermission.unavailable,
     notificationsAllowed: notificationsAllowed,
     testSenders: testSenders,
+    autostartHint: autostartHint,
   );
 
   @override

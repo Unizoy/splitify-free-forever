@@ -9325,6 +9325,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This payment was already added or dismissed.'**
   String get smsReviewGone;
+
+  /// Payment SMS settings on Xiaomi, POCO, Oppo, Vivo and similar phones.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone stops apps from starting in the background. In App info, turn on Autostart (or \"Allow background activity\") for Splitify, or payments are missed while Splitify is closed.'**
+  String get smsAutostartNote;
+
+  /// No description provided for @smsAutostartOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open App info'**
+  String get smsAutostartOpen;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
