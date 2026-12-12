@@ -12,6 +12,7 @@ import 'package:splitify/data/repositories/local_wipe.dart';
 import 'package:splitify/data/repositories/profile_repository.dart';
 import 'package:splitify/domain/entities/profile.dart';
 import 'package:splitify/features/notifications/application/notifications_providers.dart';
+import 'package:splitify/features/payment_sms/application/payment_sms_providers.dart';
 
 export 'package:splitify/data/data_providers.dart' show clockProvider;
 
@@ -51,6 +52,8 @@ final localWipeProvider = Provider<LocalWipe>(
   (ref) => LocalWipe(
     prefs: ref.watch(sharedPreferencesProvider),
     clearDatabase: () async {
+      // Payment SMS suggestions and their opt-in belong to the person signing out (never throws).
+      await ref.read(paymentSmsActionsProvider).clear();
       await ref.read(syncRepositoryProvider).wipeLocal();
       try {
         await ref.read(mediaFilesProvider).wipe();

@@ -9115,6 +9115,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search friends or type a name'**
   String get w2xSearchPeopleHint;
+
+  /// Header above payment SMS suggestions in Notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment suggestions'**
+  String get smsSuggestionsHeader;
+
+  /// A payment found in a bank SMS, offered as an expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {amount} to {payee}. Add this expense?'**
+  String smsSuggestionPayee(String amount, String payee);
+
+  /// A payment found in a bank SMS whose payee could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {amount}. Add this expense?'**
+  String smsSuggestionNoPayee(String amount);
+
+  /// Caption of a payment suggestion: the bank's SMS header, e.g. HDFCBK SMS.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} SMS'**
+  String smsSourceBank(String source);
+
+  /// Caption of a suggestion from a phone number (test builds only).
+  ///
+  /// In en, this message translates to:
+  /// **'Test SMS from a phone number'**
+  String get smsSourceTest;
+
+  /// No description provided for @smsDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss suggestion'**
+  String get smsDismiss;
+
+  /// No description provided for @smsDismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestion dismissed'**
+  String get smsDismissed;
+
+  /// No description provided for @smsPausedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment suggestions are paused: Splitify isn\'t allowed to receive SMS.'**
+  String get smsPausedBanner;
+
+  /// No description provided for @smsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix'**
+  String get smsFix;
+
+  /// No description provided for @smsSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment SMS'**
+  String get smsSectionTitle;
+
+  /// No description provided for @smsToggleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest expenses from payment SMS'**
+  String get smsToggleTitle;
+
+  /// No description provided for @smsStatusOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Splitify can spot payments you make in bank and UPI SMS and suggest them as expenses.'**
+  String get smsStatusOff;
+
+  /// No description provided for @smsStatusOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On. New payments show in Notifications. Nothing is added until you save.'**
+  String get smsStatusOn;
+
+  /// No description provided for @smsStatusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused: Splitify isn\'t allowed to receive SMS.'**
+  String get smsStatusPaused;
+
+  /// No description provided for @smsStatusUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in this version of Splitify.'**
+  String get smsStatusUnavailable;
+
+  /// No description provided for @smsUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of Splitify can\'t read SMS, so it can\'t suggest expenses from payments. Google Play Protect blocks apps with SMS access when they are installed from the web in India, so the regular download leaves it out. You can still add every expense by hand with +.'**
+  String get smsUnavailableBody;
+
+  /// No description provided for @smsNotificationsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone notifications are off for Splitify, so suggestions only show in Notifications inside the app.'**
+  String get smsNotificationsOff;
+
+  /// No description provided for @smsTestSenders.
+  ///
+  /// In en, this message translates to:
+  /// **'Test build: SMS from phone numbers count too, so you can try it with made-up messages.'**
+  String get smsTestSenders;
+
+  /// No description provided for @smsFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Only new SMS are read, as they arrive. Splitify keeps just the amount, payee and time of a payment, never the message, and uploads nothing. Credits, refunds, failed payments and OTPs are ignored.'**
+  String get smsFooter;
+
+  /// No description provided for @smsOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open phone settings'**
+  String get smsOpenSettings;
+
+  /// No description provided for @smsDisclosureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest expenses from payment SMS?'**
+  String get smsDisclosureTitle;
+
+  /// No description provided for @smsDisclosureBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When you pay by UPI or card, your bank sends you an SMS. Splitify can read new SMS on this phone and suggest the payments you make as expenses in Notifications.'**
+  String get smsDisclosureBody;
+
+  /// No description provided for @smsDisclosurePoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'Only payments you make. Credits, refunds, failed payments and OTPs are ignored.'**
+  String get smsDisclosurePoint1;
+
+  /// No description provided for @smsDisclosurePoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages stay on your phone. Splitify keeps only the amount, payee and time of a payment, never the SMS, and uploads nothing.'**
+  String get smsDisclosurePoint2;
+
+  /// No description provided for @smsDisclosurePoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is added on its own. You pick the group and split, then tap Save.'**
+  String get smsDisclosurePoint3;
+
+  /// No description provided for @smsDisclosurePoint4.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it off here at any time.'**
+  String get smsDisclosurePoint4;
+
+  /// No description provided for @smsDisclosureAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow SMS access'**
+  String get smsDisclosureAllow;
+
+  /// No description provided for @smsDisclosureLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get smsDisclosureLater;
+
+  /// No description provided for @smsEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment suggestions are on'**
+  String get smsEnabled;
+
+  /// No description provided for @smsDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS access wasn\'t allowed, so payment suggestions stay off.'**
+  String get smsDenied;
+
+  /// No description provided for @smsBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow SMS in phone settings'**
+  String get smsBlockedTitle;
+
+  /// No description provided for @smsBlockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android won\'t ask again. Open App info, then Permissions → SMS → Allow. If Android says it\'s a restricted setting, first tap ⋮ in App info and choose Allow restricted settings.'**
+  String get smsBlockedBody;
+
+  /// Note at the top of an expense prefilled from a payment SMS.
+  ///
+  /// In en, this message translates to:
+  /// **'From a {source} SMS, {when}. Check it, choose who it\'s with, then Save.'**
+  String smsReviewNoteBank(String source, String when);
+
+  /// No description provided for @smsReviewNoteTest.
+  ///
+  /// In en, this message translates to:
+  /// **'From a test SMS, {when}. Check it, choose who it\'s with, then Save.'**
+  String smsReviewNoteTest(String when);
+
+  /// No description provided for @smsReviewGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment was already added or dismissed.'**
+  String get smsReviewGone;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

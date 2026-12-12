@@ -5748,4 +5748,131 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get w2xSearchPeopleHint => 'Search friends or type a name';
+
+  @override
+  String get smsSuggestionsHeader => 'Payment suggestions';
+
+  @override
+  String smsSuggestionPayee(String amount, String payee) {
+    return 'Paid $amount to $payee. Add this expense?';
+  }
+
+  @override
+  String smsSuggestionNoPayee(String amount) {
+    return 'Paid $amount. Add this expense?';
+  }
+
+  @override
+  String smsSourceBank(String source) {
+    return '$source SMS';
+  }
+
+  @override
+  String get smsSourceTest => 'Test SMS from a phone number';
+
+  @override
+  String get smsDismiss => 'Dismiss suggestion';
+
+  @override
+  String get smsDismissed => 'Suggestion dismissed';
+
+  @override
+  String get smsPausedBanner =>
+      'Payment suggestions are paused: Splitify isn\'t allowed to receive SMS.';
+
+  @override
+  String get smsFix => 'Fix';
+
+  @override
+  String get smsSectionTitle => 'Payment SMS';
+
+  @override
+  String get smsToggleTitle => 'Suggest expenses from payment SMS';
+
+  @override
+  String get smsStatusOff =>
+      'Off. Splitify can spot payments you make in bank and UPI SMS and suggest them as expenses.';
+
+  @override
+  String get smsStatusOn =>
+      'On. New payments show in Notifications. Nothing is added until you save.';
+
+  @override
+  String get smsStatusPaused => 'Paused: Splitify isn\'t allowed to receive SMS.';
+
+  @override
+  String get smsStatusUnavailable => 'Not in this version of Splitify.';
+
+  @override
+  String get smsUnavailableBody =>
+      'This version of Splitify can\'t read SMS, so it can\'t suggest expenses from payments. Google Play Protect blocks apps with SMS access when they are installed from the web in India, so the regular download leaves it out. You can still add every expense by hand with +.';
+
+  @override
+  String get smsNotificationsOff =>
+      'Phone notifications are off for Splitify, so suggestions only show in Notifications inside the app.';
+
+  @override
+  String get smsTestSenders =>
+      'Test build: SMS from phone numbers count too, so you can try it with made-up messages.';
+
+  @override
+  String get smsFooter =>
+      'Only new SMS are read, as they arrive. Splitify keeps just the amount, payee and time of a payment, never the message, and uploads nothing. Credits, refunds, failed payments and OTPs are ignored.';
+
+  @override
+  String get smsOpenSettings => 'Open phone settings';
+
+  @override
+  String get smsDisclosureTitle => 'Suggest expenses from payment SMS?';
+
+  @override
+  String get smsDisclosureBody =>
+      'When you pay by UPI or card, your bank sends you an SMS. Splitify can read new SMS on this phone and suggest the payments you make as expenses in Notifications.';
+
+  @override
+  String get smsDisclosurePoint1 =>
+      'Only payments you make. Credits, refunds, failed payments and OTPs are ignored.';
+
+  @override
+  String get smsDisclosurePoint2 =>
+      'Messages stay on your phone. Splitify keeps only the amount, payee and time of a payment, never the SMS, and uploads nothing.';
+
+  @override
+  String get smsDisclosurePoint3 =>
+      'Nothing is added on its own. You pick the group and split, then tap Save.';
+
+  @override
+  String get smsDisclosurePoint4 => 'Turn it off here at any time.';
+
+  @override
+  String get smsDisclosureAllow => 'Allow SMS access';
+
+  @override
+  String get smsDisclosureLater => 'Not now';
+
+  @override
+  String get smsEnabled => 'Payment suggestions are on';
+
+  @override
+  String get smsDenied => 'SMS access wasn\'t allowed, so payment suggestions stay off.';
+
+  @override
+  String get smsBlockedTitle => 'Allow SMS in phone settings';
+
+  @override
+  String get smsBlockedBody =>
+      'Android won\'t ask again. Open App info, then Permissions → SMS → Allow. If Android says it\'s a restricted setting, first tap ⋮ in App info and choose Allow restricted settings.';
+
+  @override
+  String smsReviewNoteBank(String source, String when) {
+    return 'From a $source SMS, $when. Check it, choose who it\'s with, then Save.';
+  }
+
+  @override
+  String smsReviewNoteTest(String when) {
+    return 'From a test SMS, $when. Check it, choose who it\'s with, then Save.';
+  }
+
+  @override
+  String get smsReviewGone => 'This payment was already added or dismissed.';
 }

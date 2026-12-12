@@ -54,6 +54,16 @@ val splitPerAbi = (findProperty("split-per-abi") as String?)?.toBoolean() ?: fal
 val targetAbis = (findProperty("target-platform") as String?)
     ?.split(',')?.mapNotNull { flutterAbis[it.trim()] }?.takeIf { it.isNotEmpty() }
 
+// Payment SMS suggestions: `SPLITIFY_PAYMENT_SMS=on` (or `-PsplitifyPaymentSms=on`) merges
+// src/paymentSms/AndroidManifest.xml: RECEIVE_SMS and the receiver that turns bank / UPI debit SMS into suggestions.
+// `test` also accepts SMS from phone numbers (adb emu sms send, a second phone) for synthetic tests. Off by default:
+// Google Play Protect's enhanced fraud protection blocks web-sideloaded APKs that declare RECEIVE_SMS, so GitHub
+// release APKs (tool/build_release.ps1) never have it. The Kotlin classes are always compiled but stay inert without
+// the manifest entry, and the app then explains that this build cannot read SMS.
+val paymentSms = ((findProperty("splitifyPaymentSms") as String?) ?: System.getenv("SPLITIFY_PAYMENT_SMS"))
+    ?.trim()?.lowercase()?.takeIf { it == "on" || it == "test" }
+if (paymentSms != null) logger.lifecycle("Splitify: payment SMS suggestions included ($paymentSms)")
+
 // Headless emulator under a Windows window-handle leak (round 5, S-481): any GPU context the app opens crashes the
 // windowless emulator (exit 139), while Flutter's CPU renderer draws fine. SPLITIFY_SOFTWARE_RENDERING=1 makes
 // debug and profile builds (device tests, captures) start with software rendering and Impeller off, through the
@@ -84,6 +94,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["paymentSmsTestSenders"] = (paymentSms == "test").toString()
         if (!splitPerAbi && targetAbis != null) {
             ndk {
                 abiFilters.clear()
@@ -128,6 +139,12 @@ android {
     }
 }
 
+androidComponents {
+    onVariants { variant ->
+        if (paymentSms != null) variant.sources.manifests.addStaticManifestFile("src/paymentSms/AndroidManifest.xml")
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
@@ -140,4 +157,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // Payment SMS parser and duplicate rules (pure Kotlin): `gradlew :app:testDebugUnitTest`.
+    testImplementation("junit:junit:4.13.2")
 }

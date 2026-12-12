@@ -43,7 +43,9 @@ Android first. Release APKs are published on GitHub Releases. There is no Play S
 later.
 
 The app asks for no accessibility, notification-access, "display over other apps" or SMS permission, so Google
-Play Protect's fraud protection in India lets the APK install.
+Play Protect's fraud protection in India lets the APK install. Payment SMS suggestions (a debit SMS becomes "Paid
+₹250.50 to Test Shop. Add this expense?") are only in test builds made with a build switch, never in release
+APKs: see [docs/payment-sms.md](docs/payment-sms.md).
 
 ## Build from source
 

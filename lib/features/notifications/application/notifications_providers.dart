@@ -14,6 +14,7 @@ import 'package:splitify/data/remote/push_messaging.dart';
 import 'package:splitify/data/repositories/notifications_repository.dart';
 import 'package:splitify/data/sync/sync_types.dart';
 import 'package:splitify/domain/entities/notification_prefs.dart';
+import 'package:splitify/features/payment_sms/application/payment_sms_providers.dart';
 
 final _log = Logger('notifications');
 
@@ -136,6 +137,11 @@ final notificationItemsProvider = StreamProvider.autoDispose<List<NotificationIt
 final unreadNotificationsProvider = StreamProvider<int>(
   (ref) => ref.watch(notificationsRepositoryProvider).watchUnreadCount(),
 );
+
+/// The bell's badge: unread notifications plus payment SMS suggestions waiting to be added. Watched from the widget,
+/// not a provider of its own, so a screen's nested override of [unreadNotificationsProvider] (tests, goldens) applies.
+int watchBellBadgeCount(WidgetRef ref) =>
+    (ref.watch(unreadNotificationsProvider).value ?? 0) + ref.watch(pendingSuggestionCountProvider);
 
 final notificationPrefsProvider = StreamProvider<NotificationPrefs>(
   (ref) => ref.watch(notificationsRepositoryProvider).watchPrefs(),

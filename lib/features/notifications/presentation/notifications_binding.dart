@@ -11,6 +11,7 @@ import 'package:splitify/features/notifications/application/notifications_provid
 import 'package:splitify/features/notifications/presentation/notification_settings_screen.dart';
 import 'package:splitify/features/notifications/presentation/notifications_screen.dart';
 import 'package:splitify/features/notifications/presentation/push_pre_prompt.dart';
+import 'package:splitify/features/payment_sms/application/payment_sms_providers.dart';
 
 /// Notification routes (07 §1): the bell list and its settings page; spread into the app router.
 List<RouteBase> notificationRoutes() => [
@@ -34,10 +35,14 @@ class NotificationsBinding extends ConsumerStatefulWidget {
 
 class _NotificationsBindingState extends ConsumerState<NotificationsBinding> {
   final _subs = <StreamSubscription<PushMessage>>[];
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // Payment SMS suggestions that arrived while Splitify was in the background (bell badge, Notifications),
+    // or an SMS permission changed in Android's settings.
+    _lifecycle = AppLifecycleListener(onResume: () => ref.read(paymentSmsActionsProvider).reload());
     final actions = ref.read(notificationActionsProvider);
     // The bell refresh and push wait for the first frame (S-456).
     StartupGate.run(() async {
@@ -82,6 +87,7 @@ class _NotificationsBindingState extends ConsumerState<NotificationsBinding> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     for (final s in _subs) {
       unawaited(s.cancel());
     }

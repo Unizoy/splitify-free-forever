@@ -32,7 +32,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final l = AppLocalizations.of(context);
     final async = ref.watch(activityItemsProvider(null));
     final items = async.value;
-    final unread = ref.watch(unreadNotificationsProvider).value ?? 0;
+    final unread = watchBellBadgeCount(ref);
     final month = ref.watch(monthSummaryProvider);
     Widget? content;
     Widget? feed;

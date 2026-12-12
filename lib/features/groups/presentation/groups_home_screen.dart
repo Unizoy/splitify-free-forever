@@ -254,7 +254,7 @@ class _Hero extends ConsumerWidget {
     final c = context.colors;
     final b = balances;
     final first = ref.watch(profileProvider).value?.defaultCurrency ?? 'INR';
-    final unread = ref.watch(unreadNotificationsProvider).value ?? 0;
+    final unread = watchBellBadgeCount(ref);
     final totals = b?.totals ?? const <String, int>{};
     final codes = orderCurrencies(totals.keys, first);
     final status = b?.status ?? BalanceStatus.settled;

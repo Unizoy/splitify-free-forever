@@ -136,6 +136,20 @@ notifications, screen content or SMS, and asks for no notification-access, acces
 apps" permission. Payments the bubble had kept on the phone are deleted when the app updates. If the feature comes
 back in a later release, this policy will describe it first.
 
+## Payment SMS suggestions (test builds only)
+
+Release APKs cannot read SMS. Test builds made with the `SPLITIFY_PAYMENT_SMS` build switch can suggest expenses
+from bank and UPI SMS ([how it works](payment-sms.md)). It is off until you turn it on in Account → Notifications
+and allow SMS access. Then:
+
+- **What is read:** each new SMS as it arrives, on your phone. Old messages are never read.
+- **What is kept:** for a payment you made, only the amount, payee, time, sender ID (such as `HDFCBK`) and a
+  one-way hash used to skip duplicates. It stays in the app's private storage on your phone for up to 30 days. The
+  SMS text is never stored, logged or uploaded, and nothing about other messages is kept.
+- **What is sent:** nothing, unless you save the suggestion as an expense. Then it syncs like any other expense.
+- **Your choice:** turn it off in Account → Notifications, or remove the SMS permission in Android's settings.
+  Signing out deletes all suggestions.
+
 ## Security
 
 Connections use TLS. Row Level Security protects every table, and file storage has per-user folder rules and name

@@ -12,9 +12,13 @@ import java.io.File
 import java.util.UUID
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import com.unizoy.splitify.paymentsms.PaymentSmsBridge
 
 // FlutterFragmentActivity: local_auth shows the system BiometricPrompt from a fragment (X2).
 class MainActivity : FlutterFragmentActivity() {
+    /** Payment SMS suggestions (opt-in; the SMS receiver exists only in SPLITIFY_PAYMENT_SMS builds). */
+    private var paymentSms: PaymentSmsBridge? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Share to Splitify (D-034 A7): a shared picture or text opens the add-expense editor as an app link.
         shareLink(intent)?.let { intent = it }
@@ -146,6 +150,8 @@ class MainActivity : FlutterFragmentActivity() {
             }
         // "From contacts" (W2-X F15): the system contact picker, names only, no contacts permission.
         ContactsBridge(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Payment SMS suggestions: status, opt-in, permissions and the suggestions kept on this phone.
+        paymentSms = PaymentSmsBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         // Success / error haptics (lib/ui/theme/app_motion.dart AppHaptics, S-453): Android 11+ has CONFIRM and
         // REJECT; older phones get a firm tick for success and two quick ticks for an error. Follows the
         // system's touch-feedback setting like every other tick.
@@ -172,6 +178,11 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        paymentSms?.onRequestPermissionsResult(requestCode)
     }
 
     private fun openNotificationSettings(): Boolean {

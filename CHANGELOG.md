@@ -3,6 +3,17 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions are git tags (for example `v1.0.0`), not branches.
 
+## [Unreleased]
+
+### Added
+
+- **Payment SMS suggestions (test builds only).** When the phone gets a bank or UPI SMS about a payment you made,
+  Splitify suggests it in Notifications and as an Android notification: "Paid ₹250.50 to Test Shop. Add this
+  expense?". Tapping it opens a prefilled expense. You choose the group and split and tap Save. Nothing is added
+  on its own. Credits, refunds, failed payments, OTPs, unclear amounts and duplicates are ignored. The SMS text is
+  never stored or uploaded. Off by default, and only in builds made with `SPLITIFY_PAYMENT_SMS`; release APKs
+  still ask for no SMS permission. See `docs/payment-sms.md`.
+
 ## [0.3.2] - 2026-11-29
 
 - **New logo** everywhere: app icon, splash screen, notification icon, home-screen widget and inside the app.

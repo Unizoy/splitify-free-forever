@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Payment SMS suggestions: the Android notification Splitify posts when a debit SMS is found. Only used by
+     builds made with SPLITIFY_PAYMENT_SMS (the default build has no SMS receiver). -->
+<resources>
+    <string name="payment_sms_channel_name">Payment suggestions</string>
+    <string name="payment_sms_channel_description">Payments found in bank and UPI SMS that you may want to add as expenses</string>
+    <!-- %1$s is an amount such as ₹250.50, %2$s the payee. -->
+    <string name="payment_sms_title_payee">Paid %1$s to %2$s</string>
+    <string name="payment_sms_title">Paid %1$s</string>
+    <!-- The group summary: tapping it opens Splitify → Notifications. -->
+    <plurals name="payment_sms_summary">
+        <item quantity="one">%d payment to review in Splitify</item>
+        <item quantity="other">%d payments to review in Splitify</item>
+    </plurals>
+    <string name="payment_sms_body">Add this expense? Tap to review it in Splitify. Nothing is added until you save.</string>
+</resources>

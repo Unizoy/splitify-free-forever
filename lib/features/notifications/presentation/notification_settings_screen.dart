@@ -11,6 +11,8 @@ import 'package:splitify/features/groups/presentation/group_visuals.dart' show G
 import 'package:splitify/features/notifications/application/notifications_providers.dart';
 import 'package:splitify/features/notifications/presentation/notifications_screen.dart'
     show kindHint, kindIcon, kindLabel;
+import 'package:splitify/features/payment_sms/application/payment_sms_providers.dart';
+import 'package:splitify/features/payment_sms/presentation/payment_sms_settings.dart';
 import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/components/components.dart';
 import 'package:splitify/ui/theme/theme.dart';
@@ -34,7 +36,13 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: () => ref.invalidate(pushStateProvider));
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        ref.invalidate(pushStateProvider);
+        // The SMS permission may have changed in App info.
+        ref.read(paymentSmsActionsProvider).reload();
+      },
+    );
   }
 
   @override
@@ -128,6 +136,9 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                 ),
               ],
             ),
+            const SizedBox(height: AppSpacing.s6),
+            // Payment SMS suggestions (opt-in; only builds made with SPLITIFY_PAYMENT_SMS can switch it on).
+            const PaymentSmsSettingsSection(),
             const SizedBox(height: AppSpacing.s6),
             SettingsSection(
               key: const Key('notif-section-inapp'),

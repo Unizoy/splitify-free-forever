@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Payment SMS suggestions: merged into the app only when the build is made with SPLITIFY_PAYMENT_SMS=on|test
+     (app/build.gradle.kts). The default build stays free of SMS permissions, because Google Play Protect's
+     enhanced fraud protection (India and other markets) blocks web-sideloaded APKs that declare RECEIVE_SMS,
+     and tool/build_release.ps1 refuses such release APKs.
+
+     Only RECEIVE_SMS: new messages as they arrive. No READ_SMS (the inbox is never read) and no SEND_SMS. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <!-- Phones and tablets without a SIM can still install the app. -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <application>
+        <!-- BROADCAST_SMS: only the system can deliver to this receiver, so another app cannot fake an SMS. -->
+        <receiver
+            android:name="com.unizoy.splitify.paymentsms.PaymentSmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+        <!-- "test": also accept SMS from phone numbers (adb emu sms send, a second phone) for synthetic tests.
+             Real bank SMS come from letter headers such as VM-HDFCBK. -->
+        <meta-data
+            android:name="com.unizoy.splitify.PAYMENT_SMS_TEST_SENDERS"
+            android:value="${paymentSmsTestSenders}" />
+    </application>
+</manifest>

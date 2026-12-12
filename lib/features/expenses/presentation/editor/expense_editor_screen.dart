@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:splitify/core/money/currencies.dart';
 import 'package:splitify/core/money/scaled_input.dart';
 import 'package:splitify/core/time/clock.dart';
 import 'package:splitify/data/data_providers.dart' show clockProvider;
@@ -31,6 +33,8 @@ import 'package:splitify/features/groups/application/groups_providers.dart'
     show syncOfflineProvider;
 import 'package:splitify/features/groups/presentation/group_visuals.dart'
     show confirmAction, showGroupMessage;
+import 'package:splitify/features/payment_sms/application/payment_sms_providers.dart';
+import 'package:splitify/features/payment_sms/domain/payment_suggestion.dart';
 import 'package:splitify/features/receipt_scan/application/scan_apply.dart';
 import 'package:splitify/features/receipt_scan/application/share_intake.dart';
 import 'package:splitify/features/receipt_scan/presentation/scan_flow.dart';
@@ -54,6 +58,7 @@ class ExpenseEditorScreen extends ConsumerStatefulWidget {
     this.expenseId,
     this.templateId,
     this.shareToken,
+    this.suggestionId,
     super.key,
   });
 
@@ -66,6 +71,11 @@ class ExpenseEditorScreen extends ConsumerStatefulWidget {
 
   /// "Edit future copies" of this repeating-expense template (#12) instead of one expense.
   final String? templateId;
+
+  /// A payment SMS suggestion (`/expense/new?suggestion=<id>`): its amount (in its currency), payee and day
+  /// fill the new expense; the person picks who it is with and saves. Saving marks it added, once; leaving
+  /// without saving keeps it in Notifications.
+  final String? suggestionId;
 
   @override
   ConsumerState<ExpenseEditorScreen> createState() => _ExpenseEditorScreenState();
@@ -92,6 +102,10 @@ class _ExpenseEditorScreenState extends ConsumerState<ExpenseEditorScreen> {
 
   /// The shared payload was taken (once per screen).
   bool _shareTaken = false;
+
+  /// The payment SMS suggestion was read (once per screen), and what it was.
+  bool _suggestionTaken = false;
+  PaymentSuggestion? _suggestion;
 
   /// "Save as group default" is ticked in the paid/split sheet (W2-X P-10): saved with the expense.
   final _saveDefault = ValueNotifier<bool>(false);
@@ -393,6 +407,49 @@ class _ExpenseEditorScreenState extends ConsumerState<ExpenseEditorScreen> {
     _applied(applyScan(d, scan, defaultChoice(d, scan)));
   }
 
+  /// A payment SMS suggestion fills the new expense: amount in its currency (kept when "With you and" picks
+  /// a group in another currency), the payee as description, the payment's day. Not a change the person
+  /// made: backing out does not ask, and the suggestion stays in Notifications. Gone or already added /
+  /// dismissed (e.g. its Android notification tapped later): says so and closes.
+  Future<void> _takeSuggestion() async {
+    final id = widget.suggestionId;
+    if (id == null || _suggestionTaken) return;
+    _suggestionTaken = true;
+    PaymentSuggestion? s;
+    try {
+      s = await ref.read(paymentSmsActionsProvider).find(id);
+    } on Object {
+      s = null;
+    }
+    final d = _draft;
+    if (!mounted || d == null) return;
+    if (s == null || !s.isPending) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).smsReviewGone)));
+      _close();
+      return;
+    }
+    var next = d.currency == s.currency ? d : d.withCurrency(s.currency);
+    _currencyPicked = true;
+    final day = s.occurredAt;
+    next = next.copyWith(
+      amountText: ScaledInput.format(s.amountMinor, Currencies.exponentOf(s.currency)),
+      date: DateTime(day.year, day.month, day.day),
+    );
+    final payee = s.payee?.trim();
+    if (payee != null && payee.isNotEmpty && next.description.trim().isEmpty) {
+      next = next.copyWith(
+        description: payee.length > maxDescription ? payee.substring(0, maxDescription) : payee,
+      );
+    }
+    ref.read(_provider.notifier).edit((_) => next);
+    if (_description?.text != next.description) _description?.text = next.description;
+    if (_amount?.text != next.amountText) _amount?.text = next.amountText;
+    ref.read(_provider.notifier).suggestCategory();
+    setState(() => _suggestion = s);
+  }
+
   Future<void> _pickDate(ExpenseDraft d) async {
     final l = AppLocalizations.of(context);
     final today = ref.read(clockProvider).today();
@@ -600,12 +657,28 @@ class _ExpenseEditorScreenState extends ConsumerState<ExpenseEditorScreen> {
     // The check draws itself, then the page closes (S-452: 420 ms, was 700).
     final pause = context.motion.successHold;
     setState(() => _saving = true);
+    final suggestionId = _suggestion?.id;
+    if (suggestionId != null) {
+      // Added from another screen meanwhile (its notification and the bell both open a review): never twice.
+      final now = await ref.read(paymentSmsActionsProvider).find(suggestionId);
+      if (!mounted) return;
+      if (now == null || !now.isPending) {
+        setState(() => _saving = false);
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l.smsReviewGone)));
+        _close();
+        return;
+      }
+    }
     final id = await ref.read(_provider.notifier).save();
     if (!mounted) return;
     if (id == null) {
       setState(() => _saving = false);
       return;
     }
+    if (suggestionId != null) await ref.read(paymentSmsActionsProvider).markAdded(suggestionId, id);
+    if (!mounted) return;
     // "Save as group default" (P-10): the payer and split this expense used, through the outbox.
     if (_saveDefault.value && _canSaveDefault(d)) await ref.read(saveDraftAsDefaultProvider)(d);
     if (!mounted) return;
@@ -675,6 +748,11 @@ class _ExpenseEditorScreenState extends ConsumerState<ExpenseEditorScreen> {
         if (mounted) unawaited(_takeShare());
       });
     }
+    if (widget.suggestionId != null && !_suggestionTaken) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_takeSuggestion());
+      });
+    }
     final description = _description ??= TextEditingController(text: draft.description);
     final amount = _amount ??= TextEditingController(text: draft.amountText);
     _notes ??= TextEditingController(text: draft.notes);
@@ -736,6 +814,10 @@ class _ExpenseEditorScreenState extends ConsumerState<ExpenseEditorScreen> {
                         AppSpacing.s6,
                       ),
                       children: [
+                        if (_suggestion != null) ...[
+                          _SuggestionNote(suggestion: _suggestion!),
+                          const SizedBox(height: AppSpacing.s5),
+                        ],
                         WithRow(
                           draft: draft,
                           offline: offline,
@@ -779,6 +861,7 @@ class _ExpenseEditorScreenState extends ConsumerState<ExpenseEditorScreen> {
                                   autofocus:
                                       !draft.isEdit &&
                                       !draft.isTemplate &&
+                                      widget.suggestionId == null &&
                                       draft.description.isEmpty,
                                   errorText: descriptionError,
                                   textInputAction: TextInputAction.next,
@@ -1014,6 +1097,41 @@ class _SavedCheck extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Top of an expense prefilled from a payment SMS: where it came from and what to do.
+class _SuggestionNote extends StatelessWidget {
+  const _SuggestionNote({required this.suggestion});
+
+  final PaymentSuggestion suggestion;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final c = context.colors;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final at = suggestion.occurredAt;
+    final when = unbroken(
+      '${DateFormat.MMMd(locale).format(at)}, ${DateFormat.jm(locale).format(at)}',
+    );
+    final source = suggestion.source;
+    final text = source == null ? l.smsReviewNoteTest(when) : l.smsReviewNoteBank(source, when);
+    return Container(
+      key: const Key('expense-suggestion-note'),
+      padding: const EdgeInsets.all(AppSpacing.s4),
+      decoration: BoxDecoration(color: c.primaryContainer, borderRadius: AppRadii.all24),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(AppIcons.payment, size: 20, color: c.onPrimaryContainer),
+          const SizedBox(width: AppSpacing.s3),
+          Expanded(
+            child: Text(text, style: context.text.bodySmall.copyWith(color: c.onPrimaryContainer)),
+          ),
+        ],
       ),
     );
   }

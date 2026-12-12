@@ -11,6 +11,8 @@ import 'package:splitify/features/activity/presentation/activity_feed.dart'
 import 'package:splitify/features/expenses/presentation/expense_copy.dart' show unbroken;
 import 'package:splitify/features/groups/presentation/group_visuals.dart' show PageTitle;
 import 'package:splitify/features/notifications/application/notifications_providers.dart';
+import 'package:splitify/features/payment_sms/application/payment_sms_providers.dart';
+import 'package:splitify/features/payment_sms/presentation/payment_suggestions_section.dart';
 import 'package:splitify/l10n/app_localizations.dart';
 import 'package:splitify/ui/components/components.dart';
 import 'package:splitify/ui/theme/theme.dart';
@@ -64,7 +66,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   Future<void> _refresh() async {
     final ok = await ref.read(notificationActionsProvider).refresh();
-    if (mounted && ok == _offline) setState(() => _offline = !ok);
+    if (!mounted) return;
+    // Payment SMS suggestions too (after the first await: initState must not change providers).
+    ref.read(paymentSmsActionsProvider).reload();
+    if (ok == _offline) setState(() => _offline = !ok);
   }
 
   void _open(NotificationItem n) {
@@ -80,11 +85,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final async = ref.watch(notificationItemsProvider);
     final items = async.value;
     final unread = items?.where((n) => n.unread).length ?? 0;
+    final suggestions = ref.watch(pendingSuggestionCountProvider);
     final Widget content;
     if (items == null) {
       content = async.hasError
           ? EmptyState(icon: AppIcons.warning, title: l.authErrorUnknown)
           : const FeedSkeleton();
+    } else if (items.isEmpty && suggestions > 0) {
+      // Only payment suggestions: they are the list.
+      content = const SizedBox.shrink();
     } else if (items.isEmpty) {
       content = ClipRRect(
         borderRadius: AppRadii.all28,
@@ -174,6 +183,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.s4),
+                const PaymentSuggestionsSection(),
                 content,
               ],
             ),

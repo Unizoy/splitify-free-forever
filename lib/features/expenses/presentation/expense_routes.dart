@@ -41,6 +41,8 @@ List<RouteBase> expenseRoutes() => [
       groupId: state.uri.queryParameters['group'],
       // Share to Splitify (D-034 A7): `splitify://expense/new?share=<token>`.
       shareToken: state.uri.queryParameters['share'],
+      // A payment SMS suggestion (Notifications or its Android notification): `?suggestion=<id>`.
+      suggestionId: state.uri.queryParameters['suggestion'],
     ),
   ),
   AppRoute(
